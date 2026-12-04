@@ -181,6 +181,8 @@ def main() -> int:
         total_wall_ms = (time.perf_counter() - t_start) * 1000.0
     finally:
         if not args.skip_cleanup:
+            # Allow background after() RPCs to complete before deleting synthetic rows
+            time.sleep(2.5)
             ok, deleted, msg = cleanup_load_test_rows()
             if ok:
                 print(f"[CLEANUP] Deleted {deleted} synthetic is_load_test rows from raw.web_events.")

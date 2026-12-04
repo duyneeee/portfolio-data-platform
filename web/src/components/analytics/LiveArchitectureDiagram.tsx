@@ -123,6 +123,7 @@ export function LiveArchitectureDiagram({
 
       if (result.status === "accepted") {
         setFeedback({ status: "accepted", text: copy.testEventSentOk });
+        await new Promise((r) => setTimeout(r, 350));
       } else if (result.status === "deduplicated") {
         setFeedback({
           status: "deduplicated",

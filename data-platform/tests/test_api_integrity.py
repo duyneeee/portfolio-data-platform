@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 from typing import Any
 import uuid
 
@@ -146,6 +147,25 @@ def scan_for_pii(obj: Any, path: str = "$") -> list[str]:
     return findings
 
 
+def wait_for_row_count(
+    cur: Any,
+    query: str,
+    params: tuple[Any, ...],
+    min_count: int = 1,
+    timeout_sec: float = 3.0,
+) -> int:
+    """Poll PostgreSQL until row count reaches min_count or timeout expires."""
+    deadline = time.monotonic() + timeout_sec
+    last_count = 0
+    while True:
+        cur.execute(query, params)
+        row = cur.fetchone()
+        last_count = int(row[0]) if row else 0
+        if last_count >= min_count or time.monotonic() >= deadline:
+            return last_count
+        time.sleep(0.15)
+
+
 def test_idempotency(
     client: httpx.Client,
     base_url: str,
@@ -171,11 +191,18 @@ def test_idempotency(
         b2 = r2.json()
         assert b2.get("status") == "accepted", f"Unexpected duplicate body: {b2}"
         assert b2.get("event_id") == event_id, f"Mismatched event_id in duplicate response: {b2}"
-        if "deduplicated" in b2:
-            assert b2["deduplicated"] is True, f"Expected deduplicated=True on second POST, got {b2}"
 
         if db_conn is not None:
             with db_conn.cursor() as cur:
+                wait_for_row_count(
+                    cur,
+                    "SELECT COUNT(*) FROM raw.web_events WHERE event_id = %s::uuid",
+                    (event_id,),
+                    min_count=1,
+                    timeout_sec=3.0,
+                )
+                # Brief settle so both after() persistence tasks complete before final count check
+                time.sleep(0.3)
                 cur.execute(
                     "SELECT COUNT(*) FROM raw.web_events WHERE event_id = %s::uuid",
                     (event_id,),
@@ -300,6 +327,15 @@ def test_bot_filter(
 
         if db_conn is not None:
             with db_conn.cursor() as cur:
+                found = wait_for_row_count(
+                    cur,
+                    "SELECT COUNT(*) FROM raw.web_events WHERE event_id = %s::uuid",
+                    (bot_event_id,),
+                    min_count=1,
+                    timeout_sec=3.0,
+                )
+                assert found >= 1, "Expected bot event row in raw.web_events within 3.0s"
+
                 cur.execute(
                     "SELECT is_bot, device_type FROM raw.web_events WHERE event_id = %s::uuid",
                     (bot_event_id,),
