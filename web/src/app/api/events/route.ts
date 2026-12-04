@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import {
   detectBotAndDevice,
   extractClientIp,
@@ -112,32 +112,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  try {
-    const { data, error } = await supabase.rpc("rpc_ingest_web_event", {
-      p_event: enrichedEvent,
-    });
+  after(async () => {
+    try {
+      const { error } = await supabase.rpc("rpc_ingest_web_event", {
+        p_event: enrichedEvent,
+      });
 
-    if (error || !data) {
-      return NextResponse.json(
-        { error: "Telemetry backend unavailable" },
-        { status: 503 },
-      );
+      if (error) {
+        console.error("Telemetry ingestion RPC failed:", error.message);
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Unknown telemetry RPC error";
+      console.error("Telemetry ingestion background failure:", message);
     }
+  });
 
-    const rpcResult = data as { deduplicated?: boolean };
-
-    return NextResponse.json(
-      {
-        status: "accepted",
-        event_id: payload.event_id,
-        deduplicated: Boolean(rpcResult.deduplicated),
-      },
-      { status: 202 },
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Telemetry backend unavailable" },
-      { status: 503 },
-    );
-  }
+  return NextResponse.json(
+    {
+      status: "accepted",
+      event_id: payload.event_id,
+      queued: true,
+    },
+    { status: 202 },
+  );
 }
