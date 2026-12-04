@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 2303 >>
+stream
+0.047 0.106 0.282 RG 54 680 m 558 680 l 1.2 w S
+0.047 0.106 0.282 rg
+BT /F1 20 Tf 54 748 Td (TRAN DUC DUY) Tj ET
+BT /F1 12 Tf 54 726 Td (Analytics Engineer  |  Data Analyst -> Analytics Engineer) Tj ET
+BT /F2 9.5 Tf 54 706 Td (Ho Chi Minh City, Vietnam  |  duyca.1404@gmail.com  |  github.com/duyneeee) Tj ET
+BT /F2 9.5 Tf 54 692 Td (LinkedIn: linkedin.com/in/duy-the-data-analyst) Tj ET
+BT /F1 12 Tf 54 662 Td (PROFESSIONAL SUMMARY) Tj ET
+BT /F2 10 Tf 54 644 Td (Analytics Engineer focused on SQL data modeling, Medallion architectures (raw/stg/mart),) Tj ET
+BT /F2 10 Tf 54 630 Td (Star Schema warehousing, automated data quality assertions, and decision-ready BI systems.) Tj ET
+BT /F2 10 Tf 54 616 Td (Bridging business KPI semantics with resilient, testable ELT pipelines.) Tj ET
+BT /F1 12 Tf 54 584 Td (CORE TECHNICAL STACK) Tj ET
+BT /F2 10 Tf 54 566 Td (- Ingest & APIs: Next.js Route Handlers, Zod validation, Rate Limiting, Kafka/Redpanda) Tj ET
+BT /F2 10 Tf 54 552 Td (- Transform & Modeling: PostgreSQL, SQL Server 2022, Medallion Architecture, Star Schema) Tj ET
+BT /F2 10 Tf 54 538 Td (- Orchestration & CI/CD: GitHub Actions, Apache Airflow, Idempotent Incremental Watermarks) Tj ET
+BT /F2 10 Tf 54 524 Td (- Serve & BI: Power BI (DAX / TMDL / PBIP), Recharts, Semantic Layer KPI Definitions) Tj ET
+BT /F1 12 Tf 54 492 Td (FEATURED PROJECTS & CASE STUDIES) Tj ET
+BT /F1 10.5 Tf 54 472 Td (1. Personal Portfolio & 2-Layer E2E Data Platform (Live)) Tj ET
+BT /F2 9.5 Tf 64 458 Td (Next.js App Router + Supabase PostgreSQL Medallion Views + GitHub Actions Daily Cron.) Tj ET
+BT /F2 9.5 Tf 64 444 Td (Implements UUID v4 idempotency, salted SHA-256 IP hashing, bot filtering, and live /analytics.) Tj ET
+BT /F1 10.5 Tf 54 420 Td (2. Retail Sales & Inventory Star Schema BI (Synthetic Case Study)) Tj ET
+BT /F2 9.5 Tf 64 406 Td (Conformed DimStore / DimProduct / DimDate Star Schema with unit conversions and RLS patterns.) Tj ET
+BT /F1 10.5 Tf 54 382 Td (3. SaaS Subscription Funnel & Cohort Retention Mart (Synthetic Case Study)) Tj ET
+BT /F2 9.5 Tf 64 368 Td (Medallion event modeling converting raw billing webhooks into MRR movement and retention cohorts.) Tj ET
+BT /F2 8.5 Tf 54 78 Td (Placeholder CV PDF generated for end-to-end portfolio telemetry verification (cv_download event).) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000002606 00000 n 
+0000002681 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2751
+%%EOF
