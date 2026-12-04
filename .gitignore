@@ -1,0 +1,51 @@
+# ==========================================
+# Secrets & Environment Variables (NEVER COMMIT)
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ==========================================
+# Node.js / Next.js (web/)
+# ==========================================
+node_modules/
+.next/
+out/
+build/
+.vercel/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+# ==========================================
+# Python / Airflow / Local Lab (data-platform/)
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+data-platform/airflow/logs/
+data-platform/airflow/plugins/
+*.db
+*.sqlite
+
+# ==========================================
+# IDE / OS / Temporary Files
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+*.tmp
