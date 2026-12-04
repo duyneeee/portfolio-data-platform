@@ -136,7 +136,7 @@ export function CommandPalette() {
             type="button"
             onClick={close}
             aria-label={copy.closeLabel}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[var(--text-mute)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--text-mute)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

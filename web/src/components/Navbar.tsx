@@ -150,7 +150,7 @@ export function Navbar() {
       </a>
 
       <nav
-        aria-label="Primary"
+        aria-label={copy.nav.navAriaLabel}
         className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/92 px-3 py-2 shadow-lg backdrop-blur-md sm:rounded-full sm:px-4"
       >
         <div className="flex items-center gap-2 sm:gap-3">

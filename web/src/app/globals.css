@@ -117,6 +117,10 @@
   text-transform: uppercase;
 }
 
+.recharts-legend-item-text {
+  color: var(--text) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

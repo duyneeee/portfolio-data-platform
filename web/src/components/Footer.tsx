@@ -60,7 +60,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/"
-                    className="inline-flex min-h-9 items-center text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     {copy.nav.home}
                   </Link>
@@ -68,7 +68,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/projects"
-                    className="inline-flex min-h-9 items-center text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     {copy.nav.projects}
                   </Link>
@@ -76,7 +76,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/analytics"
-                    className="inline-flex min-h-9 items-center text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     {copy.nav.analytics}
                   </Link>
@@ -86,7 +86,7 @@ export function Footer() {
                     href={PROFILE.cvPath}
                     download="Tran-Duc-Duy-CV.pdf"
                     onClick={handleCv}
-                    className="inline-flex min-h-9 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{copy.nav.downloadCv}</span>
@@ -104,7 +104,7 @@ export function Footer() {
                   <a
                     href={`mailto:${PROFILE.email}`}
                     onClick={() => handleOutbound("email")}
-                    className="inline-flex min-h-9 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Email</span>
@@ -116,7 +116,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => handleOutbound("github")}
-                    className="inline-flex min-h-9 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>GitHub</span>
@@ -128,7 +128,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => handleOutbound("linkedin")}
-                    className="inline-flex min-h-9 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>LinkedIn</span>

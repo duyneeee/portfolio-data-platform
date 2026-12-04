@@ -1,0 +1,34 @@
+name: Daily Supabase Mart Aggregation & Keep-Alive
+
+on:
+  schedule:
+    - cron: '05 17 * * *' # 00:05 UTC+7 (Asia/Ho_Chi_Minh) daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-mart-agg:
+    name: Refresh mart.agg_daily_kpi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Refresh mart.agg_daily_kpi (2-day rolling window)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "::error::SUPABASE_DB_URL secret is not configured or empty."
+            exit 1
+          fi
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
+            -c "SELECT mart.refresh_agg_daily_kpi(2);" \
+            -c "SELECT COUNT(*) AS agg_rows, MAX(event_date_vn) AS latest_date FROM mart.agg_daily_kpi;"
