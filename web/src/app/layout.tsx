@@ -1,0 +1,81 @@
+import type { Metadata } from "next";
+import {
+  Bricolage_Grotesque,
+  Instrument_Serif,
+  Inter,
+  JetBrains_Mono,
+} from "next/font/google";
+import type { ReactNode } from "react";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import { Navbar } from "@/components/Navbar";
+import { CommandPalette } from "@/components/CommandPalette";
+import { Footer } from "@/components/Footer";
+import { PageViewTracker } from "@/components/PageViewTracker";
+import "./globals.css";
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-bricolage",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+  variable: "--font-editorial",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Tran Duc Duy | Analytics Engineer & Telemetry Data Platform",
+    template: "%s | Tran Duc Duy",
+  },
+  description:
+    "Personal portfolio and end-to-end cloud telemetry data platform by Tran Duc Duy (Data Analyst to Analytics Engineer): Medallion SQL, Star Schema BI, and live /analytics.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable}`}
+    >
+      <body id="top" className="blueprint-grid min-h-screen antialiased">
+        <ThemeProvider>
+          <I18nProvider>
+            <PageViewTracker />
+            <div className="flex min-h-screen flex-col">
+              <Navbar />
+              <main id="main-content" className="flex-1">
+                {children}
+              </main>
+              <Footer />
+            </div>
+            <CommandPalette />
+          </I18nProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
