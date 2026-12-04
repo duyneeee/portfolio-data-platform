@@ -14,6 +14,7 @@ export interface CommonDictionary {
     switchToDark: string;
     switchLanguage: string;
     skipToContent: string;
+    navAriaLabel: string;
   };
   statusChip: {
     healthy: string;
@@ -78,6 +79,7 @@ export const commonCopy: Record<Language, CommonDictionary> = {
       switchToDark: "Switch to dark theme",
       switchLanguage: "Switch language to Vietnamese",
       skipToContent: "Skip to main content",
+      navAriaLabel: "Primary navigation",
     },
     statusChip: {
       healthy: "pipeline healthy",
@@ -141,6 +143,7 @@ export const commonCopy: Record<Language, CommonDictionary> = {
       switchToDark: "Chuyển sang giao diện tối",
       switchLanguage: "Chuyển ngôn ngữ sang Tiếng Anh",
       skipToContent: "Bỏ qua đến nội dung chính",
+      navAriaLabel: "Điều hướng chính",
     },
     statusChip: {
       healthy: "pipeline ổn định",
