@@ -1,36 +1,49 @@
 # Project Progress & Handoff Log
 
-> **Cập nhật lần cuối**: 2026-12-03
-> **Trạng thái hiện tại**: Hoàn tất thiết kế tổng thể (**Gate 0**), đã khởi tạo khung Monorepo & Workspace Rules/Skills, sẵn sàng push commit đầu tiên và bước vào **Giai đoạn 1 (Cloud Core)**.
+> **Cập nhật lần cuối**: 2026-12-04
+> **Trạng thái hiện tại**: Hoàn tất **Phase 1 (Cloud Core)** & **Phase 2 (Cloud Automation)** — Website Portfolio & Cloud Telemetry Data Platform đã pass toàn bộ Verification Gates, merge vào `main` và deploy **Production** trên Vercel. Sẵn sàng bước vào **Phase 3 (Local Data Platform Lab)** ở phiên làm việc tiếp theo.
 
 ---
 
 ## 1. Các mốc đã hoàn thành
-- [x] Chốt kiến trúc 4 bước (Next.js + Vercel Hobby, Supabase Singapore, Ingestion API `/api/events`, Option 2A + Hybrid Medallion Option 3C, 4 core events, Option 4A Live `/analytics` + Business BI Case Studies, Local Lab Redpanda + Airflow + SQL Server 2022).
-- [x] Tạo đủ 3 tài khoản Cloud Free: GitHub cá nhân (`duyneeee`), Vercel Hobby, Supabase Free.
-- [x] Tạo repo Public `https://github.com/duyneeee/portfolio-data-platform.git` và `git clone` về `C:\Project\portfolio-data-platform`.
-- [x] Thiết lập `git config --local user.email` riêng cho repo cá nhân (tách khỏi global config).
-- [x] Dựng khung Monorepo sạch (`.gitignore`, `README.md`, `GEMINI.md`, `docs/architecture.md`, `docs/progress.md`, `.agents/skills/*`, các thư mục chuẩn).
+- [x] **Gate 0 — Thiết kế & Khởi tạo Monorepo**:
+  - Chốt kiến trúc 2 tầng (Next.js + Vercel Hobby, Supabase Singapore, Ingestion API `/api/events`, Option 2A + Hybrid Medallion Option 3C, 4 core events, Option 4A Live `/analytics` + Business BI Case Studies, Local Lab Redpanda + Airflow + SQL Server 2022).
+  - Thiết lập Git workflow (`main` / `dev` / `feat/*` PRs), `git config --local user.email` cá nhân, `.gitignore` bảo vệ `.env*` và `.venv/`.
+- [x] **Phase 1A — Supabase Medallion SQL (`sql/supabase/`)**:
+  - Triển khai idempotent `01_raw.sql` (`raw.web_events` + watermark index `ingested_at`), `02_stg.sql` (`stg.vw_web_events_clean` lọc bot/load-test, deduplicate `event_id`, convert `UTC+7` `Asia/Ho_Chi_Minh`, chuẩn hóa `traffic_source`), `03_mart.sql` (`mart.vw_fact_web_events`, `mart.vw_fact_sessions`, `mart.vw_data_quality`, `mart.agg_daily_kpi`, `mart.refresh_agg_daily_kpi`).
+  - Khóa RLS chặt chẽ trên `raw.web_events` (chặn `anon`/`authenticated`) và tạo RPC boundary `service_role`-only (`public.rpc_ingest_web_event`, `public.rpc_get_analytics_snapshot`).
+- [x] **Phase 1B — Next.js 16.5.0 Portfolio & Telemetry App (`web/`)**:
+  - App Router + TypeScript strict + Tailwind CSS v4 (tương thích Node `v26.14.0`), song ngữ **EN/VI**, Dark/Light theme, Blueprint Grid Canvas, Command Palette (`⌘K`), `public/cv.pdf`, `public/favicon.ico`.
+  - Routes: `/` (Hero, Evidence Strip, Bento Case Studies, Stack Map, Timeline, Contact), `/projects` & `/projects/[slug]` (7-part Case Study Template với dữ liệu synthetic), và flagship `/analytics` (Live Architecture Diagram với particle animation, "Send test event", Session Data Receipt, Medallion Layer Inspector `raw | stg | mart`, Data Quality Panel, Recharts + accessible tables, Semantic Definitions).
+  - Backend APIs: `POST /api/events` (`zod` validation, payload guard 8 KB, memory-bounded sliding-window rate limiter, bot/geo/device enrichment, `ip_hash` salted SHA-256, non-blocking `after()` insert trả `202 Accepted`) và `GET /api/analytics` (zero-PII snapshot + `s-maxage=30` & fallback cache).
+- [x] **Phase 1C — Verification & Load Test Suite (`data-platform/tests/`)**:
+  - `test_api_integrity.py`: Idempotency (`event_id`), Schema validation (`400`), Bot filter (`Googlebot/2.1`), Timezone boundary (`23:30 UTC` -> `06:30 UTC+7`), Privacy/No-PII check trên `GET /api/analytics`.
+  - `load_test_events.py`: Burst concurrency & sliding-window `429` rate-limit test (`p50 < 300ms`, `0` lỗi `500`, cleanup `is_load_test` rows).
+  - Headless Chrome UI/a11y verification trên Desktop (`1440px`) & Mobile (`375px`), Dark/Light, EN/VI, `⌘K`, `/analytics` live flow.
+- [x] **Phase 2 — GitHub Actions CI/CD & Cloud Automation (`.github/workflows/`)**:
+  - `ci-web.yml`: Tự động chạy `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build` trên PR/push vào `dev` và `main`.
+  - `daily-supabase-agg.yml`: Cron hàng ngày (`05 17 * * *` UTC = `00:05 UTC+7`) + `workflow_dispatch` gọi `mart.refresh_agg_daily_kpi(2)` qua `SUPABASE_DB_URL` (IPv4 Session Pooler `*.pooler.supabase.com:5432`, `sslmode=require`) trong GitHub Secrets — kiêm keep-alive chống Supabase 7-day auto-pause.
+- [x] **Vercel Production Deployment**:
+  - Project `portfolio-data-platform` (`Root Directory = web`, Serverless Region `sin1` Singapore, `Node.js 26.x`).
+  - Production URL: `https://portfolio-data-platform-theta.vercel.app`.
 
-## 2. Hiện trạng môi trường máy Local (đã kiểm tra thực tế)
+---
+
+## 2. Hiện trạng môi trường máy Local
 - **OS**: Windows (PowerShell 7.7.0 / Windows PowerShell 5.1)
-- **RAM**: 16 GB vật lý (14.9 GB usable) | **Ổ C trống**: ~311.8 GB
-- **Git**: `2.56.1` (OK)
-- **Node.js / npm**: `v26.14.0` / `11.21.3` *(Lưu ý: v26 không phải LTS — cần verify tương thích khi khởi tạo Next.js trong `web/`)*
-- **Python**: `3.12.10` (`pyodbc`, `pandas`, `openpyxl` có sẵn; sẽ dùng `.venv` riêng cho `data-platform/`)
-- **SQL Server 2022 Local**: `MSSQLSERVER` đang chạy trên `localhost` + ODBC Driver 17 & 18 (OK, sẵn sàng cho Giai đoạn 3)
-- **WSL2 & Docker Desktop**: Chưa cài — **để tới Giai đoạn 3 mới cài**.
+- **RAM**: 16 GB vật lý (14.9 GB usable) | **Ổ C trống**: >300 GB
+- **Git**: `2.56.1` | **GitHub CLI (`gh`)**: `2.106.1` | **Vercel CLI**: `68.6.0`
+- **Node.js / npm**: `v26.14.0` / `11.21.3` (`web/` build/lint/typecheck pass)
+- **Python**: `3.12.10` (`.venv` tại `data-platform/.venv/` với `psycopg`, `httpx`, `tzdata`)
+- **SQL Server 2022 Local**: `MSSQLSERVER` đang chạy trên `localhost` + ODBC Driver 17 & 18 (sẵn sàng cho Phase 3)
+- **WSL2 & Docker Desktop**: Chưa cài — thực hiện ở Phase 3.
 
-## 3. Việc làm tiếp theo ngay khi mở workspace này
-1. **Bước 1.1 — Push Commit đầu tiên & tạo nhánh `dev`**:
-   - Kiểm tra `git status`, commit khung Monorepo + `GEMINI.md` + `.agents/skills/` lên `main`, sau đó tạo nhánh `dev` và push lên `origin`.
-2. **Bước 1.2 — Khởi tạo Project Supabase & chạy SQL Medallion**:
-   - Đảm bảo đã tạo project Supabase (region **Singapore `ap-southeast-1`**).
-   - Viết và chạy lần lượt `sql/supabase/01_raw.sql`, `02_stg.sql`, `03_mart.sql` + khóa RLS bảo mật bảng `raw`.
-3. **Bước 1.3 — Dựng Next.js App (`web/`) + Ingestion API + Live `/analytics`**:
-   - Khởi tạo Next.js (TypeScript + Tailwind CSS) trong `web/` (kiểm tra tương thích Node v26).
-   - Tạo `web/.env.local` (từ `web/.env.example`) để người dùng tự điền `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`.
-   - Implement Client Tracker (`sendBeacon` + UUID), `POST /api/events`, `GET /api/analytics`, và UI Portfolio (`/`, `/projects`, `/analytics`).
-4. **Bước 1.4 — Kiểm thử & Deploy Vercel**:
-   - Chạy bộ test Idempotency, Validation, Bot Filter, Timezone, Burst Load Test (`data-platform/tests/load_test_events.py`).
-   - Kết nối repo với Vercel (Root Directory = `web`), cấu hình Environment Variables và verify Production.
+---
+
+## 3. Việc làm tiếp theo (Phase 3 — Phiên làm việc sau)
+1. **Phase 3 — Local Data Platform Lab (`data-platform/`, `sql/sqlserver/`)**:
+   - Cấu hình `.wslconfig` (`memory=6GB`), cài WSL2 + Docker Desktop, dựng Docker Compose với **Redpanda** (Kafka-compatible) + **Apache Airflow**.
+   - Khởi tạo **SQL Server 2022 Local (`PortfolioDW`)** với Star Schema vật lý (`raw.web_events`, `meta.etl_watermarks`, `stg.*`, `mart.dim_*`, `mart.fact_*`).
+   - Xây dựng Python Incremental Watermark Producer/Consumer (`ingested_at > last_ts`), Airflow DAG (`Extract → Stream → MERGE Star Schema → Data Quality Checks`).
+2. **Cá nhân hóa nội dung Portfolio**:
+   - Người dùng cập nhật nội dung CV thật (`web/public/cv.pdf`), mô tả chi tiết & link repo PBIP/video demo cho các Case Studies khi sẵn sàng.

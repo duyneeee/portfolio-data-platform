@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme="dark"] {
+  --bg: #081231;
+  --surface: #0C1B48;
+  --surface-2: #12275F;
+  --border: rgba(98, 167, 234, 0.16);
+  --text: #E8EEFF;
+  --text-mute: #9FB3D9;
+  --primary: #62A7EA;
+  --primary-fill: #62A7EA;
+  --accent: #F2EA1E;
+  --on-accent: #0C1B48;
+  --ok: #34D399;
+  --bad: #FB7185;
+  --chart-3: #A5B4FC;
+  --chart-4: #2DD4BF;
+  --grid-line: rgba(98, 167, 234, 0.055);
+  --grid-dot: rgba(98, 167, 234, 0.08);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #F5F8FD;
+  --surface: #FFFFFF;
+  --surface-2: #E9F1FB;
+  --border: rgba(12, 27, 72, 0.12);
+  --text: #0C1B48;
+  --text-mute: #4A5B85;
+  --primary: #1A5FA8;
+  --primary-fill: #62A7EA;
+  --accent: #F2EA1E;
+  --on-accent: #0C1B48;
+  --ok: #059669;
+  --bad: #E11D48;
+  --chart-3: #6366F1;
+  --chart-4: #0D9488;
+  --grid-line: rgba(12, 27, 72, 0.045);
+  --grid-dot: rgba(26, 95, 168, 0.06);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: clip;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .font-editorial {
+    font-family: var(--font-editorial), Georgia, serif;
+    font-style: italic;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(12, 27, 72, 0.45);
+  }
+
+  :root[data-theme="light"]
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(242, 234, 30, 0.75);
+  }
+}
+
+.blueprint-grid {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px, 56px 56px, 56px 56px;
+}
+
+.bento-card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.mono-label {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.recharts-legend-item-text {
+  color: var(--text) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
