@@ -1,4 +1,4 @@
-name: Daily Supabase Mart Aggregation & Keep-Alive
+name: Daily Supabase dbt Build & Keep-Alive
 
 on:
   schedule:
@@ -9,18 +9,24 @@ permissions:
   contents: read
 
 jobs:
-  refresh-mart-agg:
-    name: Refresh mart.agg_daily_kpi
+  dbt-daily-build:
+    name: Run dbt build & source freshness on Supabase
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
 
     steps:
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Refresh mart.agg_daily_kpi (2-day rolling window)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dbt-postgres
+        run: python -m pip install --upgrade pip && pip install "dbt-postgres>=1.10,<2.0"
+
+      - name: Run dbt build (models + 33 tests + mart.agg_daily_kpi)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -29,6 +35,11 @@ jobs:
             echo "::error::SUPABASE_DB_URL secret is not configured or empty."
             exit 1
           fi
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
-            -c "SELECT mart.refresh_agg_daily_kpi(2);" \
-            -c "SELECT COUNT(*) AS agg_rows, MAX(event_date_vn) AS latest_date FROM mart.agg_daily_kpi;"
+          python dbt/run_dbt.py build
+
+      - name: Check dbt source freshness (also keeps Supabase active)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          python dbt/run_dbt.py source freshness

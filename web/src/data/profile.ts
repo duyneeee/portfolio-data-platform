@@ -25,8 +25,8 @@ export const PROFILE = {
   name: "Tran Duc Duy",
   displayNameVi: "Trần Đức Duy",
   role: {
-    en: "Analytics Engineer",
-    vi: "Analytics Engineer",
+    en: "Data Analyst → Analytics Engineer",
+    vi: "Data Analyst → Analytics Engineer",
   } satisfies LocalizedText,
   positioning: {
     en: "Data Analyst → Analytics Engineer",
@@ -36,7 +36,8 @@ export const PROFILE = {
     en: "Ho Chi Minh City, Vietnam",
     vi: "TP. Hồ Chí Minh, Việt Nam",
   } satisfies LocalizedText,
-  email: "duyca.1404@gmail.com",
+  emailUser: "duyca.1404",
+  emailDomain: "gmail.com",
   github: "https://github.com/duyneeee",
   linkedin: "https://www.linkedin.com/in/duy-the-data-analyst/",
   cvPath: "/cv.pdf",
@@ -70,14 +71,14 @@ export const STACK_MAP: StackLayer[] = [
         },
       },
       {
-        name: "Redpanda / Kafka + Python",
+        name: "Redpanda / Kafka + Python (Phase 3 Planned)",
         role: {
-          en: "Incremental watermark extraction & topic streaming",
-          vi: "Kéo dữ liệu tăng dần theo watermark & stream qua topic",
+          en: "Local Lab incremental watermark & topic streaming",
+          vi: "Lab Local: kéo dữ liệu theo watermark & stream qua topic",
         },
         proof: {
-          en: "Streams Supabase raw.web_events increments into local SQL Server DW in Layer 2.",
-          vi: "Đồng bộ gia tăng từ Supabase raw.web_events về SQL Server DW ở tầng Local Lab.",
+          en: "Phase 3 Local Lab blueprint (docs/architecture.md): syncs raw.web_events increments to local SQL Server DW.",
+          vi: "Kế hoạch Phase 3 Local Lab (docs/architecture.md): đồng bộ gia tăng raw.web_events về SQL Server DW cục bộ.",
         },
       },
     ],
@@ -116,14 +117,14 @@ export const STACK_MAP: StackLayer[] = [
         },
       },
       {
-        name: "GitHub Actions & Airflow",
+        name: "dbt Core (dbt-postgres) + GitHub Actions",
         role: {
-          en: "Scheduled batch upserts, CI gates & DQ assertions",
-          vi: "Lập lịch tổng hợp ngày, CI kiểm thử & kiểm tra chất lượng",
+          en: "Versioned SQL models, 33 automated DQ tests & static docs",
+          vi: "Quản lý model SQL, 33 test DQ tự động & dbt Docs tĩnh",
         },
         proof: {
-          en: "Refreshes mart.agg_daily_kpi daily at 00:05 UTC+7 and keeps cloud DB warm.",
-          vi: "Cập nhật mart.agg_daily_kpi lúc 00:05 UTC+7 mỗi ngày và giữ Supabase luôn hoạt động.",
+          en: "Runs dbt build daily at 00:05 UTC+7 on Supabase stg/mart and publishes lineage at /dbt-docs/index.html.",
+          vi: "Chạy dbt build lúc 00:05 UTC+7 hàng ngày trên Supabase stg/mart và công khai lineage tại /dbt-docs/index.html.",
         },
       },
     ],

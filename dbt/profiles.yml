@@ -1,0 +1,14 @@
+portfolio_analytics:
+  target: prod
+  outputs:
+    prod:
+      type: postgres
+      host: "{{ env_var('DBT_HOST') }}"
+      user: "{{ env_var('DBT_USER') }}"
+      password: "{{ env_var('DBT_PASSWORD') }}"
+      port: "{{ env_var('DBT_PORT', '5432') | as_number }}"
+      dbname: "{{ env_var('DBT_DBNAME', 'postgres') }}"
+      schema: public
+      threads: 2
+      sslmode: require
+      connect_timeout: 15

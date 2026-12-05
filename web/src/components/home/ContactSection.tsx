@@ -1,14 +1,29 @@
 "use client";
 
-import { ExternalLink, FileDown, Mail } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Check, Copy, ExternalLink, FileDown, Mail } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { homeCopy } from "@/i18n/home";
 import { PROFILE } from "@/data/profile";
 import { trackEvent } from "@/lib/tracker";
 
+const emptySubscribe = () => () => {};
+
 export function ContactSection() {
   const { lang } = useI18n();
   const copy = homeCopy[lang].contact;
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
+  // Assemble client-side only so static HTML never exposes raw email to scrapers
+  const resolvedEmail = mounted
+    ? `${PROFILE.emailUser}@${PROFILE.emailDomain}`
+    : `${PROFILE.emailUser} [at] ${PROFILE.emailDomain}`;
 
   const handleOutbound = (targetId: string) => {
     void trackEvent({
@@ -17,6 +32,24 @@ export function ContactSection() {
       target_id: targetId,
       metadata: { source: "home_contact" },
     });
+  };
+
+  const handleEmailOpen = () => {
+    handleOutbound("email");
+    const addr = `${PROFILE.emailUser}@${PROFILE.emailDomain}`;
+    window.location.href = `mailto:${addr}`;
+  };
+
+  const handleCopyEmail = async () => {
+    handleOutbound("email_copy");
+    const addr = `${PROFILE.emailUser}@${PROFILE.emailDomain}`;
+    try {
+      await navigator.clipboard.writeText(addr);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted browser environments
+    }
   };
 
   const handleCv = () => {
@@ -56,24 +89,42 @@ export function ContactSection() {
         </div>
 
         <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <a
-            href={`mailto:${PROFILE.email}`}
-            onClick={() => handleOutbound("email")}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4 transition-colors hover:border-[var(--primary)]"
-          >
-            <div className="min-w-0">
-              <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
-                {copy.emailLabel}
-              </p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
-                {PROFILE.email}
-              </p>
-              <p className="mt-1 font-mono text-xs text-[var(--primary)]">
-                {copy.emailAction}
-              </p>
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
+                  {copy.emailLabel}
+                </p>
+                <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
+                  {resolvedEmail}
+                </p>
+              </div>
+              <Mail className="h-5 w-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
             </div>
-            <Mail className="h-5 w-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-          </a>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleEmailOpen}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)]"
+              >
+                {copy.emailAction}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyEmail()}
+                aria-label={`${copy.emailCopyAction} ${copy.emailLabel}`}
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+              >
+                {copiedEmail ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{copiedEmail ? copy.emailCopied : copy.emailCopyAction}</span>
+              </button>
+            </div>
+          </div>
 
           <a
             href={PROFILE.linkedin}
@@ -141,7 +192,7 @@ export function ContactSection() {
           >
             <div className="min-w-0">
               <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
-                Resume / CV
+                {copy.cvLabel}
               </p>
               <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
                 Tran-Duc-Duy-CV.pdf

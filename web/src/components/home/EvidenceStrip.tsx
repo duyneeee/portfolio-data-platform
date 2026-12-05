@@ -25,8 +25,11 @@ export function EvidenceStrip({ analytics, loaded }: EvidenceStripProps) {
         analytics.data_quality.duplicate_event_ids === 0,
         analytics.data_quality.null_session_ids === 0,
         analytics.data_quality.invalid_event_names === 0,
+        analytics.data_quality.future_timestamps === 0,
+        analytics.data_quality.unexpected_page_paths === 0,
+        analytics.data_quality.invalid_session_ids === 0,
       ].filter(Boolean).length
-    : 3;
+    : 6;
 
   const cards = [
     {
@@ -55,9 +58,9 @@ export function EvidenceStrip({ analytics, loaded }: EvidenceStripProps) {
       id: "dq",
       label: copy.items.dqChecks.label,
       value: dqPassingCount,
-      suffix: "/3",
+      suffix: "/6",
       detail: copy.items.dqChecks.detail,
-      points: [2, 3, 3, 3, 3, 3],
+      points: [4, 5, 6, 6, 6, 6],
       stroke: "var(--chart-4)",
     },
     {

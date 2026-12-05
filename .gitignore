@@ -39,6 +39,13 @@ data-platform/airflow/plugins/
 *.sqlite
 
 # ==========================================
+# dbt Core artifacts (dbt/)
+# ==========================================
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+# ==========================================
 # IDE / OS / Temporary Files
 # ==========================================
 .DS_Store

@@ -156,14 +156,20 @@ export function LiveArchitectureDiagram({
     switch (id) {
       case "browser":
         return `${sessionEventCount} ${copy.nodeMetrics.eventsFired}`;
-      case "api":
+      case "api": {
+        const p50Part =
+          data.summary.measured_latency_samples > 0 &&
+          data.summary.p50_ingest_ms !== null
+            ? `p50 ${data.summary.p50_ingest_ms}ms`
+            : copy.nodeMetrics.awaitingSample;
         return data.status === "healthy" && !data.cached
-          ? `202 ${copy.nodeMetrics.healthy}`
+          ? `202 ${copy.nodeMetrics.healthy} · ${p50Part}`
           : copy.nodeMetrics.degraded;
+      }
       case "raw":
-        return `${data.summary.total_raw_events.toLocaleString()} ${copy.nodeMetrics.rawRows} · ${data.summary.bots_filtered.toLocaleString()} ${copy.nodeMetrics.botsFiltered}`;
+        return `${data.summary.total_raw_events.toLocaleString()} ${copy.nodeMetrics.rawRows} · ${data.summary.duplicate_retries_absorbed.toLocaleString()} ${copy.nodeMetrics.retriesAbsorbed}`;
       case "stg":
-        return `${data.summary.total_clean_events.toLocaleString()} ${copy.nodeMetrics.cleanRows}`;
+        return `${data.summary.total_clean_events.toLocaleString()} ${copy.nodeMetrics.cleanRows} · ${data.summary.bots_filtered.toLocaleString()} ${copy.nodeMetrics.botsFiltered}`;
       case "mart":
         return `${data.summary.total_sessions.toLocaleString()} ${copy.nodeMetrics.sessions} · ${data.data_quality.agg_daily_kpi_rows.toLocaleString()} ${copy.nodeMetrics.aggRows}`;
       case "charts":

@@ -167,24 +167,42 @@ export function KpiSummaryCards({ lang, data }: KpiSummaryCardsProps) {
       series: trend.map((d) => d.cv_downloads),
     },
     {
-      id: "avg_duration",
-      label: copy.avgDuration.label,
-      hint: copy.avgDuration.hint,
-      value: summary.avg_session_duration_sec,
-      suffix: copy.avgDuration.unit,
+      id: "median_duration",
+      label: copy.medianEngagedDuration.label,
+      hint: `${copy.medianEngagedDuration.bouncePrefix} ${summary.bounce_rate_pct}% · ${copy.medianEngagedDuration.hint}`,
+      value: summary.median_engaged_duration_sec,
+      suffix: copy.medianEngagedDuration.unit,
       featured: false,
       series: trend.map((d) => d.sessions),
     },
   ];
 
+  const latencyText =
+    summary.measured_latency_samples > 0 && summary.p50_ingest_ms !== null
+      ? `p50 ${summary.p50_ingest_ms}ms · p95 ${summary.p95_ingest_ms ?? summary.p50_ingest_ms}ms (${summary.measured_latency_samples})`
+      : copy.latencyAwaiting;
+
   return (
     <section aria-labelledby="kpi-summary-heading" className="space-y-4">
-      <h2
-        id="kpi-summary-heading"
-        className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
-      >
-        {copy.sectionTitle}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="kpi-summary-heading"
+          className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+        >
+          {copy.sectionTitle}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-mute)]">
+          <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1">
+            {copy.latencyLabel}: <strong className="text-[var(--text)]">{latencyText}</strong>
+          </span>
+          <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1">
+            {copy.retriesLabel}:{" "}
+            <strong className="text-[var(--text)]">
+              {summary.duplicate_retries_absorbed.toLocaleString()}
+            </strong>
+          </span>
+        </div>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {cards.map((card) => (

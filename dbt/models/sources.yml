@@ -1,0 +1,52 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      Bronze landing schema in Supabase PostgreSQL. Protected by Row-Level Security (RLS)
+      with zero public/anon privileges; populated solely by server-side RPCs.
+    tables:
+      - name: web_events
+        description: Append-only visitor telemetry events keyed by UUID v4 event_id.
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: { count: 48, period: hour }
+          error_after: { count: 168, period: hour }
+        columns:
+          - name: event_id
+            description: Client-generated UUID v4 primary key for idempotent ingestion.
+            tests:
+              - unique
+              - not_null
+          - name: session_id
+            description: Ephemeral tab-scoped sessionStorage identifier (sess_*).
+            tests:
+              - not_null
+          - name: event_name
+            description: Closed 4-event taxonomy whitelist.
+            tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['page_view', 'project_click', 'cv_download', 'outbound_click']
+          - name: page_path
+            description: Normalized application route path starting with '/'.
+            tests:
+              - not_null
+          - name: ip_hash
+            description: Salted SHA-256 hash of client IP used only for in-memory rate limiting.
+            tests:
+              - not_null
+          - name: ingested_at
+            description: Server-assigned UTC timestamp used as the incremental watermark key.
+            tests:
+              - not_null
+      - name: ingest_counters
+        description: Server-side observability counters (e.g., duplicate_retries_absorbed).
+        columns:
+          - name: counter_key
+            description: Unique counter name.
+            tests:
+              - unique
+              - not_null

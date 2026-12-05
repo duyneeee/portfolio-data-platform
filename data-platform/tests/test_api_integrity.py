@@ -59,7 +59,14 @@ REQUIRED_SUMMARY_KEYS = {
     "cv_downloads",
     "outbound_clicks",
     "bots_filtered",
+    "internal_filtered",
     "avg_session_duration_sec",
+    "median_engaged_duration_sec",
+    "bounce_rate_pct",
+    "duplicate_retries_absorbed",
+    "p50_ingest_ms",
+    "p95_ingest_ms",
+    "measured_latency_samples",
     "last_ingested_at",
     "seconds_since_last_event",
 }
@@ -69,6 +76,15 @@ REQUIRED_DQ_KEYS = {
     "null_session_ids",
     "invalid_event_names",
     "bots_filtered",
+    "internal_filtered",
+    "future_timestamps",
+    "unexpected_page_paths",
+    "invalid_session_ids",
+    "duplicate_retries_absorbed",
+    "events_last_24h",
+    "avg_daily_events_7d",
+    "freshness_status",
+    "volume_anomaly_status",
     "agg_daily_kpi_rows",
     "last_agg_updated_at",
     "all_checks_passing",
@@ -366,6 +382,66 @@ def test_bot_filter(
                 )
 
 
+def test_internal_traffic_filter(
+    client: httpx.Client,
+    base_url: str,
+    db_conn: Any | None,
+) -> None:
+    internal_event_id = str(uuid.uuid4())
+    # Deliberately omit is_test / is_load_test so exclusion proves metadata.is_internal works
+    payload = make_valid_event(
+        event_id=internal_event_id,
+        session_id=f"sess_own_{uuid.uuid4().hex[:8]}",
+        event_name="page_view",
+        page_path="/analytics",
+        target_id=None,
+        metadata={"is_internal": True},
+    )
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+
+    try:
+        r = client.post(f"{base_url}/api/events", json=payload, headers=headers)
+        assert r.status_code == 202, (
+            f"Internal event expected 202, got {r.status_code}: {r.text}"
+        )
+
+        if db_conn is not None:
+            with db_conn.cursor() as cur:
+                found = wait_for_row_count(
+                    cur,
+                    "SELECT COUNT(*) FROM raw.web_events WHERE event_id = %s::uuid",
+                    (internal_event_id,),
+                    min_count=1,
+                    timeout_sec=3.0,
+                )
+                assert found == 1, "Expected internal event row in raw.web_events"
+
+                cur.execute(
+                    "SELECT COUNT(*) FROM stg.vw_web_events_clean WHERE event_id = %s::uuid",
+                    (internal_event_id,),
+                )
+                stg_count = int(cur.fetchone()[0])
+                assert stg_count == 0, (
+                    f"Expected 0 rows in stg.vw_web_events_clean for is_internal=true, got {stg_count}"
+                )
+
+                cur.execute(
+                    "SELECT COUNT(*) FROM mart.vw_fact_web_events WHERE event_id = %s::uuid",
+                    (internal_event_id,),
+                )
+                mart_count = int(cur.fetchone()[0])
+                assert mart_count == 0, (
+                    f"Expected 0 rows in mart.vw_fact_web_events for is_internal=true, got {mart_count}"
+                )
+    finally:
+        if db_conn is not None:
+            with db_conn.cursor() as cur:
+                cur.execute(
+                    "DELETE FROM raw.web_events WHERE event_id = %s::uuid",
+                    (internal_event_id,),
+                )
+
+
 def test_timezone_boundary(db_conn: Any) -> None:
     tz_event_id = str(uuid.uuid4())
     tz_session_id = f"sess_tz_{uuid.uuid4().hex[:8]}"
@@ -513,6 +589,7 @@ def main() -> int:
                 ("Idempotency", lambda: test_idempotency(client, base_url, db_conn)),
                 ("Schema Validation", lambda: test_schema_validation(client, base_url, db_conn)),
                 ("Bot Filter", lambda: test_bot_filter(client, base_url, db_conn)),
+                ("Internal Traffic Filter", lambda: test_internal_traffic_filter(client, base_url, db_conn)),
             ]
 
             if db_conn is not None:
