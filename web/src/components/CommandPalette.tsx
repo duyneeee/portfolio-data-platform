@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Command } from "cmdk";
 import {
   Activity,
+  BookOpenCheck,
   ExternalLink,
+  EyeOff,
   FileDown,
   FolderKanban,
   Home,
@@ -20,10 +22,20 @@ import {
 import { useI18n } from "@/i18n/I18nProvider";
 import { commonCopy } from "@/i18n/common";
 import { PROFILE } from "@/data/profile";
-import { trackEvent } from "@/lib/tracker";
+import {
+  isInternalMode,
+  subscribeInternalMode,
+  toggleInternalMode,
+  trackEvent,
+} from "@/lib/tracker";
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
+  const internalMode = useSyncExternalStore(
+    subscribeInternalMode,
+    isInternalMode,
+    () => false,
+  );
   const router = useRouter();
   const pathname = usePathname() || "/";
   const { resolvedTheme, setTheme } = useTheme();
@@ -175,6 +187,17 @@ export function CommandPalette() {
               <Activity className="h-4 w-4 text-[var(--ok)]" aria-hidden="true" />
               <span>{copy.items.goAnalytics}</span>
             </Command.Item>
+            <Command.Item
+              value="dbt docs lineage models tests"
+              onSelect={() => {
+                close();
+                window.open("/dbt-docs/index.html", "_blank", "noopener,noreferrer");
+              }}
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm aria-selected:bg-[var(--surface-2)] aria-selected:text-[var(--primary)]"
+            >
+              <BookOpenCheck className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+              <span>{copy.items.goDbtDocs}</span>
+            </Command.Item>
           </Command.Group>
 
           <Command.Group
@@ -190,10 +213,11 @@ export function CommandPalette() {
               <span>{copy.items.downloadCv}</span>
             </Command.Item>
             <Command.Item
-              value="email contact duyca"
-              onSelect={() =>
-                triggerOutbound("email", `mailto:${PROFILE.email}`, false)
-              }
+              value="email contact"
+              onSelect={() => {
+                const email = `${PROFILE.emailUser}@${PROFILE.emailDomain}`;
+                triggerOutbound("email", `mailto:${email}`, false);
+              }}
               className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm aria-selected:bg-[var(--surface-2)] aria-selected:text-[var(--primary)]"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
@@ -250,6 +274,28 @@ export function CommandPalette() {
             >
               <Languages className="h-4 w-4" aria-hidden="true" />
               <span>{copy.items.toggleLang}</span>
+            </Command.Item>
+            <Command.Item
+              value="internal owner mode exclude self traffic"
+              onSelect={() => {
+                toggleInternalMode();
+                close();
+              }}
+              className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm aria-selected:bg-[var(--surface-2)] aria-selected:text-[var(--primary)]"
+            >
+              <span className="flex items-center gap-3">
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.items.toggleInternalMode}</span>
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  internalMode
+                    ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                    : "border border-[var(--border)] text-[var(--text-mute)]"
+                }`}
+              >
+                {internalMode ? copy.items.internalOn : copy.items.internalOff}
+              </span>
             </Command.Item>
           </Command.Group>
         </Command.List>

@@ -1,7 +1,7 @@
 # Project Progress & Handoff Log
 
-> **Cập nhật lần cuối**: 2026-12-04
-> **Trạng thái hiện tại**: Hoàn tất **Phase 1 (Cloud Core)** & **Phase 2 (Cloud Automation)** — Website Portfolio & Cloud Telemetry Data Platform đã pass toàn bộ Verification Gates, merge vào `main` và deploy **Production** trên Vercel. Sẵn sàng bước vào **Phase 3 (Local Data Platform Lab)** ở phiên làm việc tiếp theo.
+> **Cập nhật lần cuối**: 2026-12-05
+> **Trạng thái hiện tại**: Hoàn tất **Phase 1 (Cloud Core)**, **Phase 2 (Cloud Automation)** & **v1.1 Technical Hardening + dbt Core** — toàn bộ pipeline SQL/dbt, Next.js App, 33 dbt tests, failable DQ checks, static dbt Docs và Vercel Production (`https://portfolio-data-platform-theta.vercel.app`) đã hoạt động ổn định. Sẵn sàng cá nhân hóa nội dung/CV/ảnh BI và triển khai **Phase 3 (Local Data Platform Lab)** ở phiên sau.
 
 ---
 
@@ -26,6 +26,13 @@
 - [x] **Vercel Production Deployment**:
   - Project `portfolio-data-platform` (`Root Directory = web`, Serverless Region `sin1` Singapore, `Node.js 26.x`).
   - Production URL: `https://portfolio-data-platform-theta.vercel.app`.
+- [x] **v1.1 — Technical Hardening, dbt Core (1A) & Serverless Trade-off (2A)**:
+  - **dbt Core (`dbt/`)**: Dựng project `dbt-postgres` (`stg_web_events_clean`, `mart_fact_web_events`, `mart_fact_sessions`, `mart_data_quality`, `mart_agg_daily_kpi` incremental), 33 generic + 4 singular data tests (`PASS=38 WARN=0`), `dbt source freshness`, và xuất static dbt Docs + Lineage tại `/dbt-docs/index.html`.
+  - **SQL Single Source of Truth**: Thêm `scripts/sync_sql_snippets.py` (kèm CI check `--check` trong `ci-web.yml`) để đồng bộ trực tiếp SQL từ `sql/supabase/` và `dbt/models/` vào `web/src/data/sql-sources.generated.ts`, bỏ `DISTINCT ON` thừa ở `stg`.
+  - **Failable Data Quality & Measured Telemetry**: Bổ sung các check có thể fail thật (Freshness SLA, Future Timestamp Guard, Route Whitelist, Session ID Format, 24h vs 7d Volume Anomaly), log `ingest_latency_ms` (`p50`/`p95`) và `duplicate_retries_absorbed`.
+  - **Strict Metrics & Owner Filter**: Tách riêng `Page View` vs `Tab Session`, thay `Avg Session Duration` bằng `Median Engaged Duration` (`> 1` event) + `Bounce Rate (%)`, thêm cờ loại traffic chủ web (`?internal=1` hoặc toggle trong `⌘K`), và làm rõ trade-off rate limit in-memory trên Serverless (2A).
+  - **UI, Consistency & Social Preview**: Nhất quán chức danh `Data Analyst → Analytics Engineer` toàn site & CV mẫu, thêm câu giải thích plain-English ngay dưới Hero, tách rạch ròi Layer 1 (Live) vs Phase 3 (Planned), sửa nút `⌘K`, chống scrape email ở HTML SSR, và thêm Dynamic OG Image (`/opengraph-image`).
+  - **Automation Upgrade**: Nâng cấp `daily-supabase-agg.yml` chạy `dbt build` + `dbt source freshness` hàng ngày trên GitHub Actions.
 
 ---
 

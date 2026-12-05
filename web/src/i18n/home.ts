@@ -7,6 +7,7 @@ export interface HomeDictionary {
     roleHighlight: string;
     roleAfter: string;
     intro: string;
+    plainSummary: string;
     primaryCta: string;
     secondaryCta: string;
     pipelineChecking: string;
@@ -81,10 +82,13 @@ export interface HomeDictionary {
     availabilityBadge: string;
     emailLabel: string;
     emailAction: string;
+    emailCopyAction: string;
+    emailCopied: string;
     linkedinLabel: string;
     linkedinAction: string;
     githubLabel: string;
     githubAction: string;
+    cvLabel: string;
     cvAction: string;
   };
 }
@@ -97,7 +101,9 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       roleHighlight: "Analytics",
       roleAfter: "Engineer",
       intro:
-        "I build governed Medallion SQL pipelines, conformed Star Schemas, and decision-ready semantic layers—backed by a live zero-PII telemetry platform running right on this site.",
+        "I build governed Medallion SQL pipelines, dbt Core models, and Star Schemas—backed by a near-real-time zero-PII telemetry platform running right on this site.",
+      plainSummary:
+        "In plain English: I turn messy raw numbers from apps and spreadsheets into clean, verified tables and clear dashboards so teams can trust every report.",
       primaryCta: "Explore Live /analytics",
       secondaryCta: "Download CV (PDF)",
       pipelineChecking: "checking pipeline",
@@ -110,11 +116,11 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       hoursAgo: "h ago",
       daysAgo: "d ago",
       readyLabel: "ready",
-      blueprintCaption: "Live Self-Instrumented Architecture",
+      blueprintCaption: "Layer 1 Cloud · Live Self-Instrumented",
       blueprintSteps: [
         "sendBeacon → /api/events",
-        "raw → stg → mart (UTC+7)",
-        "Live /analytics & DQ",
+        "dbt: raw → stg → mart (UTC+7)",
+        "Live /analytics & 33 dbt tests",
       ],
       architectureSpecs: "Architecture specs",
     },
@@ -123,18 +129,18 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       heading: "Proof in live production metrics, not buzzwords",
       items: {
         medallionLayers: {
-          label: "Medallion Layers",
-          detail: "raw (RLS) → stg (dedup) → mart (KPI)",
+          label: "Medallion + dbt",
+          detail: "raw (RLS) → stg (dbt) → mart (KPI)",
         },
         liveEvents: {
           label: "Clean Events Served",
           detailLoading: "Querying Supabase mart views...",
-          detailLive: "Live human events from Supabase",
+          detailLive: "Near-real-time (<=30s) human events",
           detailCached: "Cached snapshot fallback active",
         },
         dqChecks: {
-          label: "Automated DQ Checks",
-          detail: "0 duplicate IDs · 0 null sessions",
+          label: "Runtime + Schema DQ",
+          detail: "Freshness, timestamps, routes & PK invariants",
         },
         piiStored: {
           label: "PII Fields Stored",
@@ -178,16 +184,19 @@ export const homeCopy: Record<Language, HomeDictionary> = {
     },
     contact: {
       eyebrow: "05 // Connect",
-      heading: "Open to Analytics Engineer & BI Engineering roles",
+      heading: "Open to Data Analyst & Analytics Engineer roles",
       subtitle:
-        "Want to walk through the Medallion SQL, Star Schema models, or live telemetry architecture? Reach out directly—every outbound click is logged anonymously on /analytics.",
+        "Want to walk through the dbt Core models, Medallion SQL, or Star Schema case studies? Reach out directly—every outbound click is logged anonymously on /analytics.",
       availabilityBadge: "Ho Chi Minh City · Hybrid / Remote",
       emailLabel: "Email",
-      emailAction: "Send an email",
+      emailAction: "Send email",
+      emailCopyAction: "Copy",
+      emailCopied: "Copied!",
       linkedinLabel: "LinkedIn",
       linkedinAction: "Connect on LinkedIn",
       githubLabel: "GitHub",
       githubAction: "Inspect source code",
+      cvLabel: "Resume / CV",
       cvAction: "Download CV (PDF)",
     },
   },
@@ -198,7 +207,9 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       roleHighlight: "Analytics",
       roleAfter: "Engineer",
       intro:
-        "Tôi thiết kế pipeline SQL chuẩn Medallion, mô hình Star Schema và Semantic Layer nhất quán — được kiểm chứng trực tiếp bằng hệ thống telemetry Zero-PII đang chạy ngay trên website này.",
+        "Tôi thiết kế pipeline SQL chuẩn Medallion, mô hình dbt Core và Star Schema — được kiểm chứng trực tiếp bằng hệ thống telemetry Zero-PII cận thời gian thực đang chạy trên website này.",
+      plainSummary:
+        "Nói đơn giản: tôi biến dữ liệu thô lộn xộn từ ứng dụng và file báo cáo thành các bảng dữ liệu sạch, được kiểm tra tự động và dashboard rõ ràng để mọi bộ phận dùng chung một con số.",
       primaryCta: "Khám phá Live /analytics",
       secondaryCta: "Tải CV (PDF)",
       pipelineChecking: "đang kiểm tra pipeline",
@@ -211,11 +222,11 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       hoursAgo: "h trước",
       daysAgo: "d trước",
       readyLabel: "sẵn sàng",
-      blueprintCaption: "Kiến trúc tự vận hành trực tiếp",
+      blueprintCaption: "Tầng 1 Cloud · Tự thu thập & Kiểm thử",
       blueprintSteps: [
         "sendBeacon → /api/events",
-        "raw → stg → mart (UTC+7)",
-        "Live /analytics & DQ",
+        "dbt: raw → stg → mart (UTC+7)",
+        "Live /analytics & 33 test dbt",
       ],
       architectureSpecs: "Đặc tả kiến trúc",
     },
@@ -224,18 +235,18 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       heading: "Chứng minh bằng dữ liệu vận hành thật",
       items: {
         medallionLayers: {
-          label: "Tầng Medallion",
-          detail: "raw (RLS) → stg (khử trùng) → mart (KPI)",
+          label: "Medallion + dbt",
+          detail: "raw (RLS) → stg (dbt) → mart (KPI)",
         },
         liveEvents: {
           label: "Sự kiện sạch đã xử lý",
           detailLoading: "Đang truy vấn Supabase mart...",
-          detailLive: "Sự kiện người dùng thật từ Supabase",
+          detailLive: "Dữ liệu người dùng thật (cache <=30s)",
           detailCached: "Đang hiển thị snapshot cache dự phòng",
         },
         dqChecks: {
-          label: "Kiểm tra DQ tự động",
-          detail: "0 trùng lặp ID · 0 session rỗng",
+          label: "Kiểm tra DQ Runtime & Schema",
+          detail: "Độ tươi, timestamp, route & bất biến PK",
         },
         piiStored: {
           label: "Trường PII lưu trữ",
@@ -279,16 +290,19 @@ export const homeCopy: Record<Language, HomeDictionary> = {
     },
     contact: {
       eyebrow: "05 // Kết nối",
-      heading: "Sẵn sàng cho vị trí Analytics Engineer & BI Engineer",
+      heading: "Sẵn sàng cho vị trí Data Analyst & Analytics Engineer",
       subtitle:
-        "Bạn muốn trao đổi sâu hơn về Medallion SQL, Star Schema hay hệ thống telemetry trực tiếp? Hãy liên hệ ngay — mỗi lượt nhấn liên kết đều được ghi nhận ẩn danh trên /analytics.",
+        "Bạn muốn trao đổi sâu hơn về dbt Core, Medallion SQL hay các Case Study Star Schema? Hãy liên hệ ngay — mỗi lượt nhấn liên kết đều được ghi nhận ẩn danh trên /analytics.",
       availabilityBadge: "TP. Hồ Chí Minh · Hybrid / Remote",
       emailLabel: "Email",
-      emailAction: "Gửi email",
+      emailAction: "Mở email",
+      emailCopyAction: "Sao chép",
+      emailCopied: "Đã chép!",
       linkedinLabel: "LinkedIn",
       linkedinAction: "Kết nối LinkedIn",
       githubLabel: "GitHub",
       githubAction: "Xem mã nguồn",
+      cvLabel: "Hồ sơ / CV",
       cvAction: "Tải CV (PDF)",
     },
   },

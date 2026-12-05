@@ -117,6 +117,10 @@ export function HeroSection({ analytics, loaded }: HeroSectionProps) {
             {copy.intro}
           </p>
 
+          <p className="max-w-2xl rounded-xl border border-[var(--border)] bg-[var(--surface)]/70 px-4 py-2.5 text-sm leading-relaxed text-[var(--text)]">
+            {copy.plainSummary}
+          </p>
+
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
               href="/analytics"

@@ -9,11 +9,77 @@ import type {
 
 const SESSION_ID_KEY = "portfolio_session_id";
 const RECEIPT_STORAGE_KEY = "portfolio_session_receipt";
+const INTERNAL_MODE_KEY = "portfolio_internal_mode";
 const TELEMETRY_EVENT_NAME = "portfolio:telemetry";
+const INTERNAL_MODE_EVENT_NAME = "portfolio:internal-mode";
 const MAX_RECEIPT_ENTRIES = 50;
 
 let fallbackSessionId: string | null = null;
 let fallbackReceipt: SessionReceiptEntry[] = [];
+let fallbackInternalMode = false;
+
+export function isInternalMode(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const val = window.localStorage.getItem(INTERNAL_MODE_KEY);
+    if (val === "true") return true;
+    if (val === "false") return false;
+    return fallbackInternalMode;
+  } catch {
+    return fallbackInternalMode;
+  }
+}
+
+export function setInternalMode(enabled: boolean): void {
+  fallbackInternalMode = enabled;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(INTERNAL_MODE_KEY, enabled ? "true" : "false");
+  } catch {
+    // Ignore storage restriction errors
+  }
+  window.dispatchEvent(
+    new CustomEvent<boolean>(INTERNAL_MODE_EVENT_NAME, { detail: enabled }),
+  );
+}
+
+export function toggleInternalMode(): boolean {
+  const next = !isInternalMode();
+  setInternalMode(next);
+  return next;
+}
+
+export function syncInternalModeFromUrl(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get("internal");
+    if (param === "1" || param === "true") {
+      setInternalMode(true);
+      return true;
+    }
+    if (param === "0" || param === "false") {
+      setInternalMode(false);
+      return false;
+    }
+  } catch {
+    // Ignore malformed query string
+  }
+  return isInternalMode();
+}
+
+export function subscribeInternalMode(
+  callback: (enabled: boolean) => void,
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback(isInternalMode());
+  window.addEventListener(INTERNAL_MODE_EVENT_NAME, handler);
+  window.addEventListener("storage", handler);
+  return () => {
+    window.removeEventListener(INTERNAL_MODE_EVENT_NAME, handler);
+    window.removeEventListener("storage", handler);
+  };
+}
 
 function createUuidV4(): string {
   if (
@@ -166,6 +232,7 @@ export async function trackEvent(
   const pagePath = input.page_path || window.location.pathname || "/";
   const targetId = input.target_id ?? null;
 
+  const internalActive = isInternalMode();
   const payload: ClientEventPayload = {
     event_id: eventId,
     session_id: sessionId,
@@ -176,6 +243,7 @@ export async function trackEvent(
     client_ts: clientTs,
     metadata: {
       viewport_w: window.innerWidth,
+      ...(internalActive ? { is_internal: true } : {}),
       ...(input.metadata ?? {}),
     },
   };

@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: mart_fact_web_events
+    description: Gold clean event-grain fact view (`mart.vw_fact_web_events`) for near-real-time trends.
+    columns:
+      - name: event_id
+        tests:
+          - unique
+          - not_null
+      - name: session_id
+        tests:
+          - not_null
+
+  - name: mart_fact_sessions
+    description: >
+      Gold session-grain fact view (`mart.vw_fact_sessions`). One row equals one
+      ephemeral browser-tab sessionStorage ID (`is_single_event = TRUE` denotes single-event bounce).
+    columns:
+      - name: session_id
+        tests:
+          - unique
+          - not_null
+      - name: duration_sec
+        tests:
+          - not_null
+
+  - name: mart_agg_daily_kpi
+    description: >
+      Gold physical incremental rollup (`mart.agg_daily_kpi`), 1 row per Vietnam
+      calendar day (`Asia/Ho_Chi_Minh`), refreshed daily by GitHub Actions `dbt build`.
+    columns:
+      - name: event_date_vn
+        tests:
+          - unique
+          - not_null
+      - name: total_events
+        tests:
+          - not_null
+
+  - name: mart_data_quality
+    description: Single-row Gold observability summary combining failable DQ checks and schema invariants.
+    columns:
+      - name: duplicate_event_ids
+        tests:
+          - not_null

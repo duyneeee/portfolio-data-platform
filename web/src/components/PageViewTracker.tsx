@@ -2,13 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { trackEvent } from "@/lib/tracker";
+import { syncInternalModeFromUrl, trackEvent } from "@/lib/tracker";
 
 export function PageViewTracker() {
   const pathname = usePathname() || "/";
   const lastTrackedRef = useRef<{ path: string; ts: number } | null>(null);
 
   useEffect(() => {
+    syncInternalModeFromUrl();
+
     const now = Date.now();
     const prev = lastTrackedRef.current;
 

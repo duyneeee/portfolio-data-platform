@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: stg_web_events_clean
+    description: >
+      Silver telemetry view (`stg.vw_web_events_clean`). Excludes known crawlers,
+      synthetic load/integrity tests, and owner/internal browsing (`?internal=1`),
+      converts server UTC `ingested_at` to `Asia/Ho_Chi_Minh` (UTC+7), and drops
+      raw `ip_hash` and `user_agent` columns.
+    columns:
+      - name: event_id
+        description: Defense-in-depth uniqueness check (guaranteed upstream by raw PK).
+        tests:
+          - unique
+          - not_null
+      - name: session_id
+        description: Tab-scoped sessionStorage key.
+        tests:
+          - not_null
+      - name: session_tag
+        description: Last 4 uppercase characters of session_id exposed for anonymized UI audit.
+        tests:
+          - not_null
+      - name: event_name
+        description: Closed 4-event core telemetry contract.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['page_view', 'project_click', 'cv_download', 'outbound_click']
+      - name: traffic_source
+        description: Canonicalized referrer channel.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Direct', 'LinkedIn', 'GitHub', 'Facebook', 'Other']
+      - name: event_date_vn
+        description: Calendar date in Asia/Ho_Chi_Minh (UTC+7).
+        tests:
+          - not_null

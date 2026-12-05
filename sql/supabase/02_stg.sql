@@ -1,9 +1,12 @@
 -- =============================================================================
 -- File: sql/supabase/02_stg.sql
--- Purpose: Create the Silver (stg) schema and cleaned, deduplicated,
---          non-PII telemetry view in Vietnam timezone (Asia/Ho_Chi_Minh, UTC+7).
+-- Purpose: Create the Silver (stg) schema and cleaned, non-PII telemetry view
+--          in Vietnam timezone (Asia/Ho_Chi_Minh, UTC+7).
+--          Synced 1:1 with dbt/models/staging/stg_web_events_clean.sql.
 -- Layer: Staging (Silver)
--- Grain: 1 deduplicated human event (excludes bots, load tests, and internal tests)
+-- Grain: 1 human event (raw.web_events.event_id is PRIMARY KEY, so uniqueness
+--        is enforced at Bronze; Silver filters bots, load tests, and owner
+--        internal traffic, converts timestamps to UTC+7, and normalizes referrer).
 -- Idempotency: Safe to re-run (CREATE SCHEMA IF NOT EXISTS, CREATE OR REPLACE VIEW,
 --              idempotent REVOKE/GRANT).
 -- =============================================================================
@@ -14,7 +17,7 @@ REVOKE ALL ON SCHEMA stg FROM PUBLIC, anon, authenticated;
 GRANT USAGE ON SCHEMA stg TO service_role;
 
 CREATE OR REPLACE VIEW stg.vw_web_events_clean AS
-SELECT DISTINCT ON (event_id)
+SELECT
   event_id,
   session_id,
   RIGHT(UPPER(session_id), 4) AS session_tag,
@@ -39,15 +42,9 @@ SELECT DISTINCT ON (event_id)
   metadata
 FROM raw.web_events
 WHERE is_bot = FALSE
-  AND CASE
-        WHEN LOWER(COALESCE(metadata->>'is_load_test', 'false')) IN ('true', 't', '1', 'yes', 'y', 'on') THEN TRUE
-        ELSE FALSE
-      END = FALSE
-  AND CASE
-        WHEN LOWER(COALESCE(metadata->>'is_test', 'false')) IN ('true', 't', '1', 'yes', 'y', 'on') THEN TRUE
-        ELSE FALSE
-      END = FALSE
-ORDER BY event_id, ingested_at ASC;
+  AND LOWER(COALESCE(metadata->>'is_load_test', 'false')) NOT IN ('true', 't', '1', 'yes', 'y', 'on')
+  AND LOWER(COALESCE(metadata->>'is_test', 'false')) NOT IN ('true', 't', '1', 'yes', 'y', 'on')
+  AND LOWER(COALESCE(metadata->>'is_internal', 'false')) NOT IN ('true', 't', '1', 'yes', 'y', 'on');
 
 REVOKE ALL ON TABLE stg.vw_web_events_clean FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE stg.vw_web_events_clean TO service_role;

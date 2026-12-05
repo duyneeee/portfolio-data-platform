@@ -112,14 +112,38 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const isTest = Boolean(
+    payload.metadata?.is_test === true ||
+    payload.metadata?.is_load_test === true,
+  );
+
   after(async () => {
     try {
+      const rpcStart = performance.now();
       const { error } = await supabase.rpc("rpc_ingest_web_event", {
         p_event: enrichedEvent,
       });
 
       if (error) {
         console.error("Telemetry ingestion RPC failed:", error.message);
+        return;
+      }
+
+      if (!isTest) {
+        const latencyMs = Math.max(1, Math.round(performance.now() - rpcStart));
+        const { error: latencyErr } = await supabase.rpc(
+          "rpc_record_ingest_latency",
+          {
+            p_event_id: payload.event_id,
+            p_latency_ms: latencyMs,
+          },
+        );
+        if (latencyErr) {
+          console.error(
+            "Telemetry latency update failed:",
+            latencyErr.message,
+          );
+        }
       }
     } catch (err) {
       const message =

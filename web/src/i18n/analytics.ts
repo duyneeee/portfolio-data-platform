@@ -1,3 +1,4 @@
+import { SQL_SOURCES } from "@/data/sql-sources.generated";
 import type { Language } from "@/i18n/I18nProvider";
 
 export type ArchitectureNodeId =
@@ -55,6 +56,7 @@ export interface AnalyticsDictionary {
       endpointStatus: string;
       rawRows: string;
       botsFiltered: string;
+      retriesAbsorbed: string;
       cleanRows: string;
       sessions: string;
       aggRows: string;
@@ -62,6 +64,7 @@ export interface AnalyticsDictionary {
       dailyBatch: string;
       healthy: string;
       degraded: string;
+      awaitingSample: string;
     };
   };
   receipt: {
@@ -124,13 +127,38 @@ export interface AnalyticsDictionary {
   dq: {
     sectionTitle: string;
     sectionSubtitle: string;
+    openDbtDocs: string;
     overallPass: string;
     overallWarn: string;
+    runtimeGroupTitle: string;
+    invariantGroupTitle: string;
     statusPass: string;
     statusWarn: string;
     statusActive: string;
     statusScheduled: string;
     checks: {
+      freshness: {
+        label: string;
+        detail: string;
+        noData: string;
+        emptyTag: string;
+      };
+      futureTimestamps: {
+        label: string;
+        detail: string;
+      };
+      pagePathWhitelist: {
+        label: string;
+        detail: string;
+      };
+      sessionIdFormat: {
+        label: string;
+        detail: string;
+      };
+      volumeAnomaly: {
+        label: string;
+        detail: string;
+      };
       duplicateIds: {
         label: string;
         detail: string;
@@ -145,7 +173,7 @@ export interface AnalyticsDictionary {
       };
       botsFiltered: {
         label: string;
-        detail: string;
+        internalSuffix: string;
       };
       dailyAgg: {
         label: string;
@@ -158,6 +186,9 @@ export interface AnalyticsDictionary {
   };
   kpis: {
     sectionTitle: string;
+    latencyLabel: string;
+    latencyAwaiting: string;
+    retriesLabel: string;
     totalCleanEvents: {
       label: string;
       hint: string;
@@ -178,9 +209,10 @@ export interface AnalyticsDictionary {
       label: string;
       hint: string;
     };
-    avgDuration: {
+    medianEngagedDuration: {
       label: string;
       hint: string;
+      bouncePrefix: string;
       unit: string;
     };
   };
@@ -248,11 +280,11 @@ export interface AnalyticsDictionary {
 export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
   en: {
     header: {
-      eyebrow: "LIVE TELEMETRY OBSERVABILITY",
+      eyebrow: "NEAR-REAL-TIME TELEMETRY & DBT OBSERVABILITY",
       title: "Live Portfolio Analytics",
       subtitle:
-        "Real-time Medallion telemetry flowing from this browser through POST /api/events into Supabase PostgreSQL views.",
-      liveBadge: "LIVE",
+        "Near-real-time (<=30s CDN cache) Medallion telemetry flowing from this browser via POST /api/events into Supabase PostgreSQL models managed by dbt Core.",
+      liveBadge: "LIVE (<=30s)",
       cachedBadge: "cached fallback",
       degradedNotice:
         "Live backend is temporarily unreachable or warming up. Displaying the latest cached snapshot cleanly.",
@@ -262,16 +294,16 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       neverUpdated: "cold baseline",
     },
     architecture: {
-      sectionTitle: "Live Pipeline Architecture",
+      sectionTitle: "Pipeline Architecture & Single-Source SQL",
       sectionSubtitle:
-        "Click any stage to inspect its SQL transformation and anonymized sample rows, or fire a live test event end-to-end.",
+        "Click any stage to inspect the exact SQL / dbt model deployed from the repository along with anonymized sample rows, or fire a test event end-to-end.",
       sendTestEvent: "Send test event",
       sendingTestEvent: "Sending event...",
       testEventSentOk: "Event accepted (202) and pipeline refreshed.",
       testEventDeduplicated: "Event deduplicated (202) via event_id PK.",
       testEventFailed:
         "Event could not reach Supabase; recorded locally in session receipt.",
-      hintClickNode: "Select any node to inspect SQL & samples",
+      hintClickNode: "Select any node to inspect repo-synced SQL & samples",
       inspectorTitle: "Node Inspector",
       closeInspector: "Close inspector",
       sqlHeading: "Transformation / Contract",
@@ -285,7 +317,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
           subtitle: "Client Tracker",
           badge: "sendBeacon",
           description:
-            "Generates UUID v4 event_id & sessionStorage session_id (no cookies) and dispatches non-blocking telemetry.",
+            "Generates UUID v4 event_id & tab-scoped sessionStorage session_id (no cookies), attaches is_internal when ?internal=1 is enabled, and sends non-blocking telemetry.",
           sqlTitle: "Client Payload Contract (web/src/lib/tracker.ts)",
           sql: `// Emitted by browser on route changes & interactions
 {
@@ -294,94 +326,54 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
   "event_name": "project_click",
   "page_path": "/analytics",
   "target_id": "live-architecture-demo",
-  "client_ts": "2026-12-04T12:00:00.000Z"
+  "client_ts": "2026-12-05T12:00:00.000Z",
+  "metadata": { "viewport_w": 1440 }
 }`,
         },
         api: {
           title: "/api/events",
-          subtitle: "Zod + Rate Limit",
+          subtitle: "Zod + Best-Effort Limit",
           badge: "server UTC",
           description:
-            "Validates 8 KB payload with Zod, applies per-IP sliding-window rate limit (40 req/10s), hashes IP with SHA-256 + salt, and flags crawlers.",
-          sqlTitle: "Server Enrichment + RPC Call (web/src/app/api/events/route.ts)",
-          sql: `-- Server-only enrichment before Supabase RPC
-ip_hash     := SHA256(client_ip || IP_HASH_SALT);
-is_bot      := user_agent ~* '(bot|crawl|spider|lighthouse|...)';
-ingested_at := NOW() AT TIME ZONE 'UTC';
-
-SELECT public.rpc_ingest_web_event(p_event := enriched_jsonb);`,
+            "Validates 8 KB payload with Zod, applies per-instance in-memory sliding-window rate limit (40 req/10s trade-off), hashes IP with SHA-256 + salt, flags bots, and logs measured RPC latency.",
+          sqlTitle: "Server Enrichment + RPC Call (sql/supabase/03_mart.sql)",
+          sql: SQL_SOURCES.rpcIngest,
         },
         raw: {
           title: "raw.web_events",
           subtitle: "Bronze Append-Only",
-          badge: "ON CONFLICT DO NOTHING",
+          badge: "PK event_id + RLS",
           description:
-            "RLS-protected Bronze table storing every valid event with UUID primary key idempotency. Public anon role has zero access.",
-          sqlTitle: "Bronze Idempotent Insert (sql/supabase/01_raw.sql & 03_mart.sql)",
-          sql: `INSERT INTO raw.web_events (
-  event_id, session_id, event_name, page_path,
-  target_id, referrer, country_code, device_type,
-  ip_hash, is_bot, client_ts, ingested_at, metadata
-)
-VALUES (...)
-ON CONFLICT (event_id) DO NOTHING
-RETURNING event_id;`,
+            "RLS-protected Bronze table storing every valid event with UUID primary key idempotency and duplicate retry counter. Public anon role has zero access.",
+          sqlTitle: "Bronze DDL & RLS (sql/supabase/01_raw.sql)",
+          sql: SQL_SOURCES.rawDdl,
         },
         stg: {
           title: "stg.vw_web_events_clean",
-          subtitle: "Silver Deduplicated",
+          subtitle: "Silver (dbt View)",
           badge: "UTC+7 + no PII",
           description:
-            "Deduplicates by event_id, filters out bots and synthetic load tests, normalizes traffic_source, converts timestamps to Asia/Ho_Chi_Minh, and drops ip_hash/user_agent.",
-          sqlTitle: "Silver Cleaning View (sql/supabase/02_stg.sql)",
-          sql: `SELECT DISTINCT ON (event_id)
-  event_id, session_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  event_name, page_path, target_id,
-  CASE
-    WHEN referrer ~* 'linkedin\\.com' THEN 'LinkedIn'
-    WHEN referrer ~* 'github\\.com'   THEN 'GitHub'
-    WHEN NULLIF(BTRIM(referrer), '') IS NULL THEN 'Direct'
-    ELSE 'Other'
-  END AS traffic_source,
-  (ingested_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS event_ts_vn
-FROM raw.web_events
-WHERE is_bot = FALSE
-  AND COALESCE((metadata->>'is_load_test')::boolean, FALSE) = FALSE
-ORDER BY event_id, ingested_at ASC;`,
+            "Managed by dbt Core. Relies on Bronze PK for event_id uniqueness (no redundant DISTINCT ON), filters bots, load/integrity tests, and owner ?internal=1 traffic, and converts UTC to Asia/Ho_Chi_Minh.",
+          sqlTitle: "dbt Silver Model (dbt/models/staging/stg_web_events_clean.sql)",
+          sql: SQL_SOURCES.stgClean,
         },
         mart: {
           title: "mart.vw_fact_sessions / agg_daily_kpi",
-          subtitle: "Gold Analytics Layer",
-          badge: "realtime + daily",
+          subtitle: "Gold (dbt Views + Batch)",
+          badge: "views + daily batch",
           description:
-            "Combines realtime sessionization (mart.vw_fact_sessions) with physical daily rollups (mart.agg_daily_kpi) refreshed by GitHub Actions cron.",
-          sqlTitle: "Gold Sessionization & Daily Upsert (sql/supabase/03_mart.sql)",
-          sql: `-- Realtime session grain
-SELECT
-  session_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  EXTRACT(EPOCH FROM (MAX(ingested_at) - MIN(ingested_at)))::int AS duration_sec,
-  BOOL_OR(event_name = 'project_click') AS has_project_click,
-  BOOL_OR(event_name = 'cv_download')   AS has_cv_download
-FROM stg.vw_web_events_clean
-GROUP BY session_id;`,
+            "Combines near-real-time session views (including is_single_event for bounce rate & median engaged duration) with physical daily incremental table mart.agg_daily_kpi built by GitHub Actions dbt cron.",
+          sqlTitle: "dbt Gold Session Model (dbt/models/marts/mart_fact_sessions.sql)",
+          sql: SQL_SOURCES.martSessions,
         },
         charts: {
           title: "Charts & Snapshot",
           subtitle: "GET /api/analytics",
           badge: "s-maxage=30",
           description:
-            "Serves anonymized KPIs, Data Quality assertions, and series via service-role RPC with in-memory snapshot fallback.",
-          sqlTitle: "Anonymized Snapshot RPC (public.rpc_get_analytics_snapshot)",
-          sql: `-- Returns zero PII: only counts, trends, DQ checks & 4-char session_tag
-SELECT jsonb_build_object(
-  'status', 'healthy',
-  'summary', v_summary,
-  'data_quality', v_dq,
-  'daily_trend', v_daily_trend,
-  'samples', jsonb_build_object('raw', v_raw, 'stg', v_stg, 'mart', v_mart)
-);`,
+            "Serves anonymized KPIs, failable Data Quality assertions, measured p50/p95 ingest latency, and series via service-role RPC with cached fallback.",
+          sqlTitle: "dbt Gold DQ View (dbt/models/marts/mart_data_quality.sql)",
+          sql: SQL_SOURCES.martDataQuality,
         },
       },
       nodeMetrics: {
@@ -389,13 +381,15 @@ SELECT jsonb_build_object(
         endpointStatus: "status",
         rawRows: "raw rows",
         botsFiltered: "bots filtered",
+        retriesAbsorbed: "retries absorbed",
         cleanRows: "clean rows",
-        sessions: "sessions",
+        sessions: "tab sessions",
         aggRows: "daily rows",
-        realtime: "view: realtime",
-        dailyBatch: "agg: daily batch",
+        realtime: "near-real-time <=30s",
+        dailyBatch: "agg: daily batch (00:05)",
         healthy: "healthy",
         degraded: "cached",
+        awaitingSample: "awaiting sample",
       },
     },
     receipt: {
@@ -423,70 +417,34 @@ SELECT jsonb_build_object(
       },
     },
     medallion: {
-      sectionTitle: "Medallion Layer Inspector",
+      sectionTitle: "Medallion Layer Inspector (Repo-Synced SQL)",
       sectionSubtitle:
-        "Inspect the actual SQL logic and strictly anonymized sample rows across Bronze (raw), Silver (stg), and Gold (mart).",
+        "Every snippet below is auto-generated directly from sql/supabase/ and dbt/models/ in CI alongside anonymized sample rows.",
       tabListLabel: "Medallion data layers",
       tabs: {
         raw: {
           label: "raw.web_events",
           layerTag: "BRONZE",
-          grain: "Grain: 1 ingested event (append-only, includes bots)",
+          grain: "Grain: 1 ingested event (append-only, includes bots & internal)",
           description:
-            "Append-only landing table protected by RLS. IP addresses are pre-hashed on the server; API snapshot omits ip_hash and user_agent.",
-          sql: `CREATE TABLE IF NOT EXISTS raw.web_events (
-  event_id     UUID PRIMARY KEY,
-  session_id   TEXT NOT NULL,
-  event_name   TEXT NOT NULL CHECK (event_name IN ('page_view','project_click','cv_download','outbound_click')),
-  page_path    TEXT NOT NULL,
-  target_id    TEXT,
-  device_type  TEXT NOT NULL DEFAULT 'unknown',
-  ip_hash      TEXT NOT NULL, -- salted SHA-256, never exposed in /api/analytics
-  is_bot       BOOLEAN NOT NULL DEFAULT FALSE,
-  ingested_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);`,
+            "Append-only landing table protected by RLS. IP addresses are pre-hashed on the server; /api/analytics never returns ip_hash or user_agent.",
+          sql: SQL_SOURCES.rawDdl,
         },
         stg: {
           label: "stg.vw_web_events_clean",
-          layerTag: "SILVER",
-          grain: "Grain: 1 deduplicated human event (UTC+7)",
+          layerTag: "SILVER · dbt",
+          grain: "Grain: 1 human non-internal event (UTC+7)",
           description:
-            "Filters crawlers & load tests, deduplicates by event_id, maps referrer domains to canonical channels, and shifts timestamps to Asia/Ho_Chi_Minh.",
-          sql: `CREATE OR REPLACE VIEW stg.vw_web_events_clean AS
-SELECT DISTINCT ON (event_id)
-  event_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  event_name, page_path, target_id,
-  CASE
-    WHEN referrer IS NULL OR BTRIM(referrer) = '' THEN 'Direct'
-    WHEN referrer ~* 'linkedin\\.com' THEN 'LinkedIn'
-    WHEN referrer ~* 'github\\.com' THEN 'GitHub'
-    WHEN referrer ~* '(facebook\\.com|fb\\.com)' THEN 'Facebook'
-    ELSE 'Other'
-  END AS traffic_source,
-  (ingested_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS event_ts_vn
-FROM raw.web_events
-WHERE is_bot = FALSE
-  AND LOWER(COALESCE(metadata->>'is_load_test', 'false')) NOT IN ('true','1')
-ORDER BY event_id, ingested_at ASC;`,
+            "dbt view filtering crawlers, synthetic load/integrity tests, and owner ?internal=1 traffic, normalizing referrer buckets, and converting ingested_at to Asia/Ho_Chi_Minh.",
+          sql: SQL_SOURCES.stgClean,
         },
         mart: {
           label: "mart.vw_fact_sessions",
-          layerTag: "GOLD",
-          grain: "Grain: 1 visitor session (session_id)",
+          layerTag: "GOLD · dbt",
+          grain: "Grain: 1 ephemeral browser-tab session (session_id)",
           description:
-            "Session-grain fact view computing session duration, page views, conversion flags (project_click, cv_download), and first-touch attribution.",
-          sql: `CREATE OR REPLACE VIEW mart.vw_fact_sessions AS
-SELECT
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  MIN(event_ts_vn) AS session_start_vn,
-  EXTRACT(EPOCH FROM (MAX(ingested_at) - MIN(ingested_at)))::int AS duration_sec,
-  COUNT(*) FILTER (WHERE event_name = 'page_view')::int AS page_views,
-  BOOL_OR(event_name = 'project_click') AS has_project_click,
-  BOOL_OR(event_name = 'cv_download')   AS has_cv_download,
-  (ARRAY_AGG(traffic_source ORDER BY ingested_at ASC))[1] AS traffic_source
-FROM stg.vw_web_events_clean
-GROUP BY session_id;`,
+            "Session-grain dbt view computing duration_sec, is_single_event (for bounce rate & median engaged duration), conversion flags, and first-touch attribution.",
+          sql: SQL_SOURCES.martSessions,
         },
       },
       anonymizedNote:
@@ -512,50 +470,78 @@ GROUP BY session_id;`,
       no: "No",
     },
     dq: {
-      sectionTitle: "Data Quality Assertions",
+      sectionTitle: "Data Quality Assertions & dbt Core",
       sectionSubtitle:
-        "Live SQL assertions evaluated by mart.vw_data_quality on every snapshot request.",
-      overallPass: "All Integrity Checks Passing",
+        "Separates failable runtime checks from defense-in-depth schema invariants, paired with 33 automated dbt tests.",
+      openDbtDocs: "Open dbt Docs & Lineage",
+      overallPass: "All Assertions Passing",
       overallWarn: "Attention Required",
+      runtimeGroupTitle: "Failable Runtime Quality Checks",
+      invariantGroupTitle: "Defense-in-Depth Schema Invariants & Batch Rollup",
       statusPass: "PASS",
       statusWarn: "FAIL",
       statusActive: "ACTIVE",
-      statusScheduled: "DAILY CRON",
+      statusScheduled: "DAILY DBT",
       checks: {
+        freshness: {
+          label: "Source Freshness SLA",
+          detail: "Warn >48h, error >168h",
+          noData: "no events yet",
+          emptyTag: "EMPTY",
+        },
+        futureTimestamps: {
+          label: "Future Timestamp Guard",
+          detail: "client_ts > ingested_at + 5 min (expected 0)",
+        },
+        pagePathWhitelist: {
+          label: "Route Whitelist Check",
+          detail: "page_path outside known app routes (expected 0)",
+        },
+        sessionIdFormat: {
+          label: "Session ID Format",
+          detail: "Must match ^sess_[a-zA-Z0-9_-]{4,40}$ (expected 0)",
+        },
+        volumeAnomaly: {
+          label: "24h Volume Anomaly",
+          detail: "Last 24h clean events vs 7-day daily average",
+        },
         duplicateIds: {
-          label: "Duplicate event_id",
-          detail: "COUNT(*) - COUNT(DISTINCT event_id) in raw.web_events (expected 0)",
+          label: "PK Uniqueness (Invariant)",
+          detail: "Enforced by raw PK event_id; monitored defense-in-depth (expected 0)",
         },
         nullSessions: {
-          label: "Null / Blank session_id",
-          detail: "Required session key completeness across raw events (expected 0)",
+          label: "Non-Null Session Key",
+          detail: "Schema NOT NULL + Zod check (expected 0)",
         },
         invalidEvents: {
-          label: "Schema Taxonomy Violations",
-          detail: "Events outside the 4-event closed contract (expected 0)",
+          label: "Closed 4-Event Contract",
+          detail: "CHECK constraint + Zod enum invariant (expected 0)",
         },
         botsFiltered: {
-          label: "Crawler / Bot Traffic Isolated",
-          detail: "Flagged at ingestion and excluded from Silver & Gold analytics",
+          label: "Noise Filtered (Bot + Owner)",
+          internalSuffix: "owner internal",
         },
         dailyAgg: {
-          label: "mart.agg_daily_kpi Rollup",
-          detail: "Refreshed daily at 00:05 UTC+7 via GitHub Actions cron",
+          label: "mart.agg_daily_kpi (dbt)",
+          detail: "Incremental dbt build at 00:05 UTC+7 via GitHub Actions",
           rowsLabel: "partitioned days",
-          lastRunLabel: "last upsert",
+          lastRunLabel: "last build",
           pendingCron: "awaiting first cron run",
         },
       },
     },
     kpis: {
       sectionTitle: "Key Telemetry Metrics",
+      latencyLabel: "Measured Ingest RPC",
+      latencyAwaiting: "awaiting live sample",
+      retriesLabel: "Duplicate Retries Absorbed",
       totalCleanEvents: {
         label: "Clean Events",
-        hint: "Human, deduplicated Silver events",
+        hint: "Human, non-internal Silver events",
       },
       totalSessions: {
-        label: "Visitor Sessions",
-        hint: "Unique anonymized session_id",
+        label: "Tab Sessions",
+        hint: "Tab-scoped sessionStorage IDs (not unique people)",
       },
       pageViews: {
         label: "Page Views",
@@ -569,9 +555,10 @@ GROUP BY session_id;`,
         label: "CV Downloads",
         hint: "Recruiter PDF download triggers",
       },
-      avgDuration: {
-        label: "Avg Session Duration",
-        hint: "Mean span from first to last event",
+      medianEngagedDuration: {
+        label: "Median Engaged Duration",
+        hint: "sessions > 1 event",
+        bouncePrefix: "Bounce",
         unit: "s",
       },
     },
@@ -584,10 +571,10 @@ GROUP BY session_id;`,
       loading: "Loading telemetry charts...",
       emptyState: "No aggregated data points available yet.",
       dailyTrend: {
-        title: "Daily Page Views & Sessions (UTC+7)",
+        title: "Daily Page Views & Tab Sessions (UTC+7)",
         subtitle: "Last 30 Vietnam calendar days from mart.vw_fact_web_events",
         seriesViews: "Page Views",
-        seriesSessions: "Sessions",
+        seriesSessions: "Tab Sessions",
         seriesClicks: "Project Clicks",
         colDate: "Date (UTC+7)",
       },
@@ -595,7 +582,7 @@ GROUP BY session_id;`,
         title: "Traffic Sources",
         subtitle: "Normalized referrer attribution in Silver layer",
         seriesEvents: "Events",
-        seriesSessions: "Sessions",
+        seriesSessions: "Tab Sessions",
         colSource: "Source",
       },
       deviceBreakdown: {
@@ -606,90 +593,96 @@ GROUP BY session_id;`,
       },
       funnelAndProjects: {
         title: "Recruiter Funnel & Top Projects",
-        subtitle: "Session conversion steps and top clicked project targets",
+        subtitle: "Tab-session conversion steps and top clicked project targets",
         funnelTab: "Recruiter Funnel",
         projectsTab: "Top Projects",
-        seriesCount: "Sessions",
+        seriesCount: "Tab Sessions",
         seriesClicks: "Clicks",
         colStep: "Funnel Step",
         colProject: "Target ID",
       },
     },
     semanticLayer: {
-      sectionTitle: "Metric Definitions (Semantic Layer)",
+      sectionTitle: "Metric Definitions & Trade-offs (Semantic Layer)",
       sectionSubtitle:
-        "Single source of truth for how metrics are computed in SQL views so numbers never drift across surfaces.",
-      colMetric: "Metric / Concept",
-      colSource: "SQL Origin",
-      colDefinition: "Formal Definition",
+        "Single source of truth for how metrics are computed in dbt SQL models—including explicit measurement limitations and serverless trade-offs.",
+      colMetric: "Metric / Contract",
+      colSource: "SQL / Code Origin",
+      colDefinition: "Formal Definition & Caveats",
       rows: [
         {
-          metric: "Page View (Visit)",
+          metric: "Page View (Event)",
           source: "mart.vw_fact_web_events",
           definition:
-            "One deduplicated human event where event_name = 'page_view', excluding bots and synthetic load tests.",
+            "A single clean human event where event_name = 'page_view' (excludes bots, test runs, and owner ?internal=1 traffic). Not equal to a visit/session.",
         },
         {
-          metric: "Visitor Session",
+          metric: "Tab Session (Visit Proxy)",
           source: "mart.vw_fact_sessions",
           definition:
-            "Grouped by tab-scoped sessionStorage session_id; duration equals MAX(ingested_at) - MIN(ingested_at).",
+            "Grouped by ephemeral sessionStorage session_id per browser tab—cleared when the tab closes. Measures tab sessions, not deduplicated unique visitors.",
         },
         {
-          metric: "Bot & Noise Exclusion",
-          source: "stg.vw_web_events_clean",
-          definition:
-            "Excludes known crawler User-Agents, empty UAs, and test flags (is_load_test / is_test) while keeping raw auditability.",
-        },
-        {
-          metric: "Recruiter Conversion Funnel",
+          metric: "Median Engaged Duration & Bounce Rate",
           source: "mart.vw_fact_sessions",
           definition:
-            "Tracks session progression: Sessions -> Project Click -> CV Download -> Outbound Contact.",
+            "Single-event tabs have MAX - MIN = 0s and would distort a naive mean. We report Single-Event Bounce Rate (%) separately and compute Median (p50) duration only on engaged sessions (> 1 event).",
         },
         {
-          metric: "VN Timezone (UTC+7)",
+          metric: "Owner / Internal Traffic Exclusion",
           source: "stg.vw_web_events_clean",
           definition:
-            "All calendar day rollups convert server UTC ingested_at via AT TIME ZONE 'Asia/Ho_Chi_Minh'.",
+            "Visiting with ?internal=1 or toggling Owner Mode in ⌘K tags metadata.is_internal = true, keeping raw auditability while excluding self-visits from stg & mart KPIs.",
+        },
+        {
+          metric: "Near-Real-Time (<=30s) vs Daily Batch",
+          source: "GET /api/analytics · dbt",
+          definition:
+            "Views reflect new events within <=30s CDN cache (s-maxage=30); physical mart.agg_daily_kpi updates via daily GitHub Actions dbt build at 00:05 UTC+7.",
+        },
+        {
+          metric: "Serverless Rate Limit Trade-off (2A)",
+          source: "web/src/lib/rate-limit.ts",
+          definition:
+            "In-memory sliding window (40 req / 10s per hashed IP) is per-serverless-instance best-effort to remain zero-dependency on Free Tier; scaling across instances would upgrade to Upstash Redis or Vercel WAF.",
         },
       ],
     },
     privacyFooter: {
       title: "Privacy-First & Anti-Noise Architecture",
       subtitle:
-        "Designed for full observability without invasive tracking or PII exposure.",
+        "Designed for transparent analytics engineering without invasive tracking or PII exposure.",
       items: [
         {
-          title: "Anonymous Session ID",
+          title: "Tab-Scoped Session ID",
           detail:
-            "Stored only in ephemeral tab sessionStorage; cleared when the tab closes. No cross-site cookies.",
+            "Stored only in ephemeral tab sessionStorage; cleared when the tab closes. Zero cross-site cookies or persistent user IDs.",
         },
         {
           title: "Salted SHA-256 IP Hash",
           detail:
-            "Client IP is hashed server-side with a private secret salt strictly for in-memory rate limiting; raw IP is never stored.",
+            "Client IP is hashed server-side with a private secret salt strictly for per-instance rate limiting; raw IP is never stored.",
         },
         {
-          title: "Edge Guardrails",
+          title: "Edge Guardrails & Trade-off",
           detail:
-            "8 KB max payload, strict Zod whitelist validation, and sliding-window rate limiting (40 req / 10s per hashed IP).",
+            "8 KB max payload, strict Zod whitelist validation, and per-instance sliding-window rate limiting (40 req / 10s; upgrade path: Redis/WAF).",
         },
         {
-          title: "Row-Level Security",
+          title: "Row-Level Security & dbt",
           detail:
-            "raw, stg, and mart schemas revoke all permissions from PUBLIC and anon; Next.js reads anonymized JSON only via service-role RPC.",
+            "raw, stg, and mart schemas revoke all permissions from PUBLIC and anon; dbt Core runs schema + runtime DQ tests daily.",
         },
       ],
     },
   },
   vi: {
     header: {
-      eyebrow: "GIÁM SÁT TELEMETRY TRỰC TIẾP",
+      eyebrow: "GIÁM SÁT TELEMETRY CẬN THỜI GIAN THỰC & DBT",
       title: "Live Portfolio Analytics",
       subtitle:
-        "Luồng dữ liệu Medallion thời gian thực từ trình duyệt qua POST /api/events vào các view Supabase PostgreSQL.",
-      liveBadge: "LIVE",
+        "Luồng dữ liệu Medallion cận thời gian thực (cache CDN <=30s) từ trình duyệt qua POST /api/events vào các model PostgreSQL quản lý bởi dbt Core.",
+      liveBadge: "LIVE (<=30s)",
       cachedBadge: "dữ liệu cache",
       degradedNotice:
         "Backend tạm thời chậm hoặc chưa kết nối được. Hệ thống đang hiển thị bản snapshot cache gần nhất.",
@@ -699,16 +692,16 @@ GROUP BY session_id;`,
       neverUpdated: "dữ liệu nền",
     },
     architecture: {
-      sectionTitle: "Kiến trúc Pipeline Trực tiếp",
+      sectionTitle: "Kiến trúc Pipeline & SQL Một Nguồn Chân Lý",
       sectionSubtitle:
-        "Bấm vào từng nút để xem SQL biến đổi và dòng mẫu đã ẩn danh, hoặc gửi một sự kiện thử chạy xuyên suốt hệ thống.",
+        "Bấm vào từng nút để xem đúng file SQL / dbt model đang chạy từ repo cùng dòng mẫu ẩn danh, hoặc bấm gửi sự kiện thử chạy xuyên suốt.",
       sendTestEvent: "Gửi một event thử",
       sendingTestEvent: "Đang gửi event...",
       testEventSentOk: "Event đã được ghi nhận (202) và cập nhật số liệu.",
       testEventDeduplicated: "Event được chống trùng (202) qua khóa chính event_id.",
       testEventFailed:
         "Không thể kết nối Supabase; sự kiện đã được ghi nhận tại biên lai phiên.",
-      hintClickNode: "Chọn từng nút để xem SQL & dữ liệu mẫu",
+      hintClickNode: "Chọn từng nút để xem SQL đồng bộ từ repo & dữ liệu mẫu",
       inspectorTitle: "Trình kiểm tra Node",
       closeInspector: "Đóng trình kiểm tra",
       sqlHeading: "Logic Biến đổi / Hợp đồng Dữ liệu",
@@ -722,7 +715,7 @@ GROUP BY session_id;`,
           subtitle: "Client Tracker",
           badge: "sendBeacon",
           description:
-            "Tạo UUID v4 event_id & session_id trong sessionStorage (không dùng cookie) và gửi telemetry không chặn UI.",
+            "Tạo UUID v4 event_id & session_id theo tab trong sessionStorage (không cookie), tự gắn is_internal khi bật ?internal=1 và gửi telemetry không chặn UI.",
           sqlTitle: "Cấu trúc Payload Client (web/src/lib/tracker.ts)",
           sql: `// Gửi tự động khi chuyển trang hoặc tương tác
 {
@@ -731,94 +724,54 @@ GROUP BY session_id;`,
   "event_name": "project_click",
   "page_path": "/analytics",
   "target_id": "live-architecture-demo",
-  "client_ts": "2026-12-04T12:00:00.000Z"
+  "client_ts": "2026-12-05T12:00:00.000Z",
+  "metadata": { "viewport_w": 1440 }
 }`,
         },
         api: {
           title: "/api/events",
-          subtitle: "Zod + Rate Limit",
+          subtitle: "Zod + Rate Limit Nội bộ",
           badge: "server UTC",
           description:
-            "Kiểm tra giới hạn 8 KB bằng Zod, giới hạn tần suất theo IP (40 req/10s), băm IP bằng SHA-256 + salt và gắn cờ bot.",
-          sqlTitle: "Làm giàu phía Server & Gọi RPC (web/src/app/api/events/route.ts)",
-          sql: `-- Xử lý phía server trước khi gọi Supabase RPC
-ip_hash     := SHA256(client_ip || IP_HASH_SALT);
-is_bot      := user_agent ~* '(bot|crawl|spider|lighthouse|...)';
-ingested_at := NOW() AT TIME ZONE 'UTC';
-
-SELECT public.rpc_ingest_web_event(p_event := enriched_jsonb);`,
+            "Kiểm tra giới hạn 8 KB bằng Zod, rate limit theo từng instance (40 req/10s — đánh đổi Serverless), băm IP SHA-256 + salt, lọc bot và đo độ trễ RPC thật.",
+          sqlTitle: "Server Enrichment & RPC (sql/supabase/03_mart.sql)",
+          sql: SQL_SOURCES.rpcIngest,
         },
         raw: {
           title: "raw.web_events",
           subtitle: "Bronze Append-Only",
-          badge: "ON CONFLICT DO NOTHING",
+          badge: "PK event_id + RLS",
           description:
-            "Bảng Bronze bảo vệ bởi RLS, lưu mọi sự kiện hợp lệ với khóa chính UUID chống trùng lặp. Role anon bị chặn hoàn toàn.",
-          sqlTitle: "Ghi Idempotent tầng Bronze (sql/supabase/01_raw.sql & 03_mart.sql)",
-          sql: `INSERT INTO raw.web_events (
-  event_id, session_id, event_name, page_path,
-  target_id, referrer, country_code, device_type,
-  ip_hash, is_bot, client_ts, ingested_at, metadata
-)
-VALUES (...)
-ON CONFLICT (event_id) DO NOTHING
-RETURNING event_id;`,
+            "Bảng Bronze bảo vệ bởi RLS, chống trùng trực tiếp bằng PK UUID và đếm số lần retry được hấp thụ. Role anon bị chặn hoàn toàn.",
+          sqlTitle: "Bronze DDL & RLS (sql/supabase/01_raw.sql)",
+          sql: SQL_SOURCES.rawDdl,
         },
         stg: {
           title: "stg.vw_web_events_clean",
-          subtitle: "Silver Đã làm sạch",
+          subtitle: "Silver (dbt View)",
           badge: "UTC+7 + không PII",
           description:
-            "Khử trùng theo event_id, lọc bot & load test, chuẩn hóa nguồn truy cập, quy đổi múi giờ Asia/Ho_Chi_Minh và loại bỏ ip_hash/user_agent.",
-          sqlTitle: "View làm sạch tầng Silver (sql/supabase/02_stg.sql)",
-          sql: `SELECT DISTINCT ON (event_id)
-  event_id, session_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  event_name, page_path, target_id,
-  CASE
-    WHEN referrer ~* 'linkedin\\.com' THEN 'LinkedIn'
-    WHEN referrer ~* 'github\\.com'   THEN 'GitHub'
-    WHEN NULLIF(BTRIM(referrer), '') IS NULL THEN 'Direct'
-    ELSE 'Other'
-  END AS traffic_source,
-  (ingested_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS event_ts_vn
-FROM raw.web_events
-WHERE is_bot = FALSE
-  AND COALESCE((metadata->>'is_load_test')::boolean, FALSE) = FALSE
-ORDER BY event_id, ingested_at ASC;`,
+            "Quản lý bởi dbt Core. Tận dụng PK tầng raw (bỏ DISTINCT ON thừa), lọc bot, test tải và traffic chủ web (?internal=1), quy đổi giờ sang Asia/Ho_Chi_Minh.",
+          sqlTitle: "dbt Silver Model (dbt/models/staging/stg_web_events_clean.sql)",
+          sql: SQL_SOURCES.stgClean,
         },
         mart: {
           title: "mart.vw_fact_sessions / agg_daily_kpi",
-          subtitle: "Gold Phục vụ BI",
-          badge: "realtime + daily",
+          subtitle: "Gold (dbt Views + Batch)",
+          badge: "views + batch ngày",
           description:
-            "Kết hợp tổng hợp phiên theo thời gian thực (mart.vw_fact_sessions) và bảng tổng hợp ngày vật lý (mart.agg_daily_kpi) chạy qua GitHub Actions cron.",
-          sqlTitle: "Phiên làm việc & Upsert ngày tầng Gold (sql/supabase/03_mart.sql)",
-          sql: `-- Grain cấp phiên truy cập
-SELECT
-  session_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  EXTRACT(EPOCH FROM (MAX(ingested_at) - MIN(ingested_at)))::int AS duration_sec,
-  BOOL_OR(event_name = 'project_click') AS has_project_click,
-  BOOL_OR(event_name = 'cv_download')   AS has_cv_download
-FROM stg.vw_web_events_clean
-GROUP BY session_id;`,
+            "Kết hợp view phiên cận thời gian thực (tách is_single_event để tính bounce rate & median engaged) với bảng vật lý mart.agg_daily_kpi chạy incremental mỗi ngày qua dbt.",
+          sqlTitle: "dbt Gold Session Model (dbt/models/marts/mart_fact_sessions.sql)",
+          sql: SQL_SOURCES.martSessions,
         },
         charts: {
           title: "Biểu đồ & Snapshot",
           subtitle: "GET /api/analytics",
           badge: "s-maxage=30",
           description:
-            "Trả về KPI, kiểm tra Data Quality và chuỗi thời gian đã ẩn danh qua RPC quyền service_role kèm bộ nhớ đệm dự phòng.",
-          sqlTitle: "RPC Snapshot ẩn danh (public.rpc_get_analytics_snapshot)",
-          sql: `-- Không trả PII: chỉ trả tổng hợp, xu hướng, DQ & 4 ký tự cuối session_tag
-SELECT jsonb_build_object(
-  'status', 'healthy',
-  'summary', v_summary,
-  'data_quality', v_dq,
-  'daily_trend', v_daily_trend,
-  'samples', jsonb_build_object('raw', v_raw, 'stg', v_stg, 'mart', v_mart)
-);`,
+            "Phục vụ KPI ẩn danh, kiểm tra DQ có khả năng fail thật, độ trễ p50/p95 đo được và biểu đồ qua service-role RPC kèm cache dự phòng.",
+          sqlTitle: "dbt Gold DQ View (dbt/models/marts/mart_data_quality.sql)",
+          sql: SQL_SOURCES.martDataQuality,
         },
       },
       nodeMetrics: {
@@ -826,13 +779,15 @@ SELECT jsonb_build_object(
         endpointStatus: "trạng thái",
         rawRows: "dòng raw",
         botsFiltered: "bot đã lọc",
+        retriesAbsorbed: "retry hấp thụ",
         cleanRows: "dòng sạch",
-        sessions: "phiên",
+        sessions: "phiên theo tab",
         aggRows: "ngày tổng hợp",
-        realtime: "view: realtime",
-        dailyBatch: "agg: batch ngày",
+        realtime: "cận thời gian thực <=30s",
+        dailyBatch: "agg: batch ngày (00:05)",
         healthy: "ổn định",
         degraded: "cache",
+        awaitingSample: "chờ mẫu đo",
       },
     },
     receipt: {
@@ -860,70 +815,34 @@ SELECT jsonb_build_object(
       },
     },
     medallion: {
-      sectionTitle: "Trình kiểm tra các tầng Medallion",
+      sectionTitle: "Trình kiểm tra các tầng Medallion (Đồng bộ từ Repo)",
       sectionSubtitle:
-        "Đối chiếu trực tiếp câu lệnh SQL và các dòng dữ liệu mẫu đã ẩn danh hoàn toàn qua 3 tầng Bronze (raw), Silver (stg), Gold (mart).",
+        "Mọi đoạn SQL bên dưới được đồng bộ tự động từ sql/supabase/ và dbt/models/ trong CI, đi kèm dòng dữ liệu mẫu ẩn danh.",
       tabListLabel: "Các tầng dữ liệu Medallion",
       tabs: {
         raw: {
           label: "raw.web_events",
           layerTag: "BRONZE",
-          grain: "Grain: 1 sự kiện đầu vào (append-only, gồm cả bot)",
+          grain: "Grain: 1 sự kiện đầu vào (append-only, gồm cả bot & internal)",
           description:
             "Bảng gốc chỉ thêm mới được bảo vệ bởi RLS. IP đã băm trên server; API không bao giờ trả ra ip_hash hoặc user_agent.",
-          sql: `CREATE TABLE IF NOT EXISTS raw.web_events (
-  event_id     UUID PRIMARY KEY,
-  session_id   TEXT NOT NULL,
-  event_name   TEXT NOT NULL CHECK (event_name IN ('page_view','project_click','cv_download','outbound_click')),
-  page_path    TEXT NOT NULL,
-  target_id    TEXT,
-  device_type  TEXT NOT NULL DEFAULT 'unknown',
-  ip_hash      TEXT NOT NULL, -- salted SHA-256, không bao giờ trả qua API
-  is_bot       BOOLEAN NOT NULL DEFAULT FALSE,
-  ingested_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);`,
+          sql: SQL_SOURCES.rawDdl,
         },
         stg: {
           label: "stg.vw_web_events_clean",
-          layerTag: "SILVER",
-          grain: "Grain: 1 sự kiện người dùng đã khử trùng (UTC+7)",
+          layerTag: "SILVER · dbt",
+          grain: "Grain: 1 sự kiện người dùng thật (UTC+7)",
           description:
-            "Loại bỏ bot và dữ liệu test tải, khử trùng theo event_id, chuẩn hóa nguồn truy cập và chuyển giờ sang Asia/Ho_Chi_Minh.",
-          sql: `CREATE OR REPLACE VIEW stg.vw_web_events_clean AS
-SELECT DISTINCT ON (event_id)
-  event_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  event_name, page_path, target_id,
-  CASE
-    WHEN referrer IS NULL OR BTRIM(referrer) = '' THEN 'Direct'
-    WHEN referrer ~* 'linkedin\\.com' THEN 'LinkedIn'
-    WHEN referrer ~* 'github\\.com' THEN 'GitHub'
-    WHEN referrer ~* '(facebook\\.com|fb\\.com)' THEN 'Facebook'
-    ELSE 'Other'
-  END AS traffic_source,
-  (ingested_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS event_ts_vn
-FROM raw.web_events
-WHERE is_bot = FALSE
-  AND LOWER(COALESCE(metadata->>'is_load_test', 'false')) NOT IN ('true','1')
-ORDER BY event_id, ingested_at ASC;`,
+            "dbt view loại bỏ bot, test tải và traffic chủ web (?internal=1), chuẩn hóa nguồn truy cập và chuyển giờ sang Asia/Ho_Chi_Minh.",
+          sql: SQL_SOURCES.stgClean,
         },
         mart: {
           label: "mart.vw_fact_sessions",
-          layerTag: "GOLD",
-          grain: "Grain: 1 phiên truy cập (session_id)",
+          layerTag: "GOLD · dbt",
+          grain: "Grain: 1 phiên theo tab trình duyệt (session_id)",
           description:
-            "Bảng sự kiện cấp phiên tính thời lượng ở lại, số lượt xem, cờ chuyển đổi (project_click, cv_download) và nguồn chạm đầu tiên.",
-          sql: `CREATE OR REPLACE VIEW mart.vw_fact_sessions AS
-SELECT
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  MIN(event_ts_vn) AS session_start_vn,
-  EXTRACT(EPOCH FROM (MAX(ingested_at) - MIN(ingested_at)))::int AS duration_sec,
-  COUNT(*) FILTER (WHERE event_name = 'page_view')::int AS page_views,
-  BOOL_OR(event_name = 'project_click') AS has_project_click,
-  BOOL_OR(event_name = 'cv_download')   AS has_cv_download,
-  (ARRAY_AGG(traffic_source ORDER BY ingested_at ASC))[1] AS traffic_source
-FROM stg.vw_web_events_clean
-GROUP BY session_id;`,
+            "dbt view cấp phiên tính thời lượng ở lại, is_single_event (cho bounce rate & median engaged), cờ chuyển đổi và nguồn chạm đầu tiên.",
+          sql: SQL_SOURCES.martSessions,
         },
       },
       anonymizedNote:
@@ -949,35 +868,60 @@ GROUP BY session_id;`,
       no: "Không",
     },
     dq: {
-      sectionTitle: "Kiểm tra Chất lượng Dữ liệu (Data Quality)",
+      sectionTitle: "Kiểm tra Chất lượng Dữ liệu & dbt Core",
       sectionSubtitle:
-        "Các quy tắc kiểm định SQL chạy trực tiếp trên mart.vw_data_quality mỗi lần tải snapshot.",
+        "Tách bạch các kiểm tra có thể fail ở runtime khỏi các bất biến schema phòng thủ nhiều lớp, kết hợp 33 bài test tự động của dbt.",
+      openDbtDocs: "Mở dbt Docs & Lineage",
       overallPass: "Tất cả kiểm tra đều đạt",
       overallWarn: "Cần chú ý",
+      runtimeGroupTitle: "Kiểm tra Runtime có thể Fail thật",
+      invariantGroupTitle: "Bất biến Schema (Phòng thủ nhiều lớp) & Batch Rollup",
       statusPass: "ĐẠT",
       statusWarn: "LỖI",
       statusActive: "ĐANG BẬT",
-      statusScheduled: "CRON NGÀY",
+      statusScheduled: "DBT NGÀY",
       checks: {
+        freshness: {
+          label: "Độ tươi Dữ liệu (SLA)",
+          detail: "Cảnh báo >48h, lỗi >168h",
+          noData: "chưa có sự kiện",
+          emptyTag: "TRỐNG",
+        },
+        futureTimestamps: {
+          label: "Chặn Timestamp Tương lai",
+          detail: "client_ts > ingested_at + 5 phút (kỳ vọng 0)",
+        },
+        pagePathWhitelist: {
+          label: "Whitelist Đường dẫn Trang",
+          detail: "page_path nằm ngoài route hợp lệ (kỳ vọng 0)",
+        },
+        sessionIdFormat: {
+          label: "Định dạng session_id",
+          detail: "Khớp ^sess_[a-zA-Z0-9_-]{4,40}$ (kỳ vọng 0)",
+        },
+        volumeAnomaly: {
+          label: "Bất thường Khối lượng 24h",
+          detail: "Đối chiếu sự kiện 24h với trung bình 7 ngày",
+        },
         duplicateIds: {
-          label: "Trùng lặp event_id",
-          detail: "COUNT(*) - COUNT(DISTINCT event_id) trong raw.web_events (kỳ vọng 0)",
+          label: "Duy nhất PK (Bất biến)",
+          detail: "Đã khóa bằng PK tầng raw; giám sát lớp thứ 2 (kỳ vọng 0)",
         },
         nullSessions: {
-          label: "Thiếu / Rỗng session_id",
-          detail: "Đảm bảo 100% sự kiện đầu vào có khóa phiên hợp lệ (kỳ vọng 0)",
+          label: "Khóa Phiên Không Rỗng",
+          detail: "Ràng buộc NOT NULL + Zod (kỳ vọng 0)",
         },
         invalidEvents: {
-          label: "Vi phạm danh mục Event",
-          detail: "Sự kiện nằm ngoài 4 loại trong Data Contract (kỳ vọng 0)",
+          label: "Hợp đồng 4 Event Cố định",
+          detail: "CHECK constraint + Zod enum (kỳ vọng 0)",
         },
         botsFiltered: {
-          label: "Bot / Crawler đã tách lọc",
-          detail: "Gắn cờ ngay khi nạp và loại khỏi tầng Silver & Gold",
+          label: "Nhiễu đã lọc (Bot + Chủ web)",
+          internalSuffix: "nội bộ",
         },
         dailyAgg: {
-          label: "Bảng tổng hợp mart.agg_daily_kpi",
-          detail: "Cập nhật định kỳ lúc 00:05 UTC+7 qua GitHub Actions",
+          label: "mart.agg_daily_kpi (dbt)",
+          detail: "Chạy dbt build hàng ngày lúc 00:05 UTC+7 qua GitHub Actions",
           rowsLabel: "ngày đã tổng hợp",
           lastRunLabel: "chạy gần nhất",
           pendingCron: "chờ lượt cron đầu tiên",
@@ -986,13 +930,16 @@ GROUP BY session_id;`,
     },
     kpis: {
       sectionTitle: "Chỉ số Telemetry Trọng tâm",
+      latencyLabel: "Độ trễ Ingest RPC đo thật",
+      latencyAwaiting: "chờ mẫu đo live",
+      retriesLabel: "Retry trùng lặp đã hấp thụ",
       totalCleanEvents: {
         label: "Sự kiện Sạch",
-        hint: "Sự kiện người dùng đã khử trùng (Silver)",
+        hint: "Sự kiện người dùng thật, không tính nội bộ",
       },
       totalSessions: {
-        label: "Phiên Truy cập",
-        hint: "Số session_id ẩn danh duy nhất",
+        label: "Phiên theo Tab",
+        hint: "sessionStorage theo tab (không phải số người duy nhất)",
       },
       pageViews: {
         label: "Lượt xem Trang",
@@ -1006,9 +953,10 @@ GROUP BY session_id;`,
         label: "Lượt tải CV",
         hint: "Số lần nhấn tải PDF CV",
       },
-      avgDuration: {
-        label: "Thời lượng Phiên TB",
-        hint: "Khoảng cách từ sự kiện đầu đến cuối",
+      medianEngagedDuration: {
+        label: "Trung vị Thời lượng Tương tác",
+        hint: "phiên > 1 sự kiện",
+        bouncePrefix: "Bounce",
         unit: "s",
       },
     },
@@ -1024,7 +972,7 @@ GROUP BY session_id;`,
         title: "Xu hướng Lượt xem & Phiên theo ngày (UTC+7)",
         subtitle: "30 ngày gần nhất theo lịch Việt Nam từ mart.vw_fact_web_events",
         seriesViews: "Lượt xem",
-        seriesSessions: "Phiên",
+        seriesSessions: "Phiên theo tab",
         seriesClicks: "Click Dự án",
         colDate: "Ngày (UTC+7)",
       },
@@ -1032,7 +980,7 @@ GROUP BY session_id;`,
         title: "Nguồn Truy cập",
         subtitle: "Chuẩn hóa từ referrer ở tầng Silver",
         seriesEvents: "Sự kiện",
-        seriesSessions: "Phiên",
+        seriesSessions: "Phiên theo tab",
         colSource: "Nguồn",
       },
       deviceBreakdown: {
@@ -1043,62 +991,68 @@ GROUP BY session_id;`,
       },
       funnelAndProjects: {
         title: "Phễu Nhà tuyển dụng & Dự án Nổi bật",
-        subtitle: "Tỷ lệ chuyển đổi theo phiên và các mục tiêu được bấm nhiều nhất",
+        subtitle: "Tỷ lệ chuyển đổi theo phiên tab và các mục tiêu được bấm nhiều nhất",
         funnelTab: "Phễu Chuyển đổi",
         projectsTab: "Top Dự án",
-        seriesCount: "Số phiên",
+        seriesCount: "Số phiên tab",
         seriesClicks: "Lượt click",
         colStep: "Bước phễu",
         colProject: "Target ID",
       },
     },
     semanticLayer: {
-      sectionTitle: "Định nghĩa Chỉ số (Semantic Layer)",
+      sectionTitle: "Định nghĩa Chỉ số & Đánh đổi (Semantic Layer)",
       sectionSubtitle:
-        "Chuẩn hóa công thức ngay trong SQL views để các chỉ số luôn nhất quán trên mọi màn hình.",
-      colMetric: "Chỉ số / Khái niệm",
-      colSource: "Nguồn SQL",
-      colDefinition: "Định nghĩa Chuẩn",
+        "Chuẩn hóa công thức ngay trong dbt SQL để các chỉ số luôn nhất quán, đi kèm giới hạn đo lường và trade-off Serverless.",
+      colMetric: "Chỉ số / Hợp đồng",
+      colSource: "Nguồn SQL / Code",
+      colDefinition: "Định nghĩa Chuẩn & Lưu ý",
       rows: [
         {
-          metric: "Page View (Lượt xem)",
+          metric: "Page View (Lượt xem trang)",
           source: "mart.vw_fact_web_events",
           definition:
-            "Một sự kiện người dùng đã khử trùng có event_name = 'page_view', đã loại bot và dữ liệu test.",
+            "Một sự kiện người dùng thật có event_name = 'page_view' (đã loại bot, test và traffic chủ web ?internal=1). Khác với khái niệm Visit/Session.",
         },
         {
-          metric: "Visitor Session (Phiên)",
+          metric: "Tab Session (Phiên theo tab)",
           source: "mart.vw_fact_sessions",
           definition:
-            "Nhóm theo session_id trong sessionStorage của tab; thời lượng = MAX(ingested_at) - MIN(ingested_at).",
+            "Nhóm theo session_id trong sessionStorage của từng tab — tự xóa khi đóng tab. Đo số phiên mở tab, không phải số người dùng duy nhất.",
         },
         {
-          metric: "Loại trừ Bot & Nhiễu",
-          source: "stg.vw_web_events_clean",
-          definition:
-            "Loại trừ crawler User-Agent, UA rỗng và cờ test (is_load_test / is_test) nhưng vẫn giữ log kiểm toán ở raw.",
-        },
-        {
-          metric: "Phễu Nhà tuyển dụng",
+          metric: "Median Engaged Duration & Bounce Rate",
           source: "mart.vw_fact_sessions",
           definition:
-            "Theo dõi hành trình theo phiên: Truy cập -> Click Dự án -> Tải CV -> Liên hệ ngoài.",
+            "Phiên chỉ có 1 sự kiện có MAX - MIN = 0s sẽ kéo tụt trung bình cộng. Hệ thống tách riêng Tỷ lệ Bounce (1 sự kiện) và tính Trung vị (p50) trên các phiên có > 1 sự kiện.",
         },
         {
-          metric: "Múi giờ Việt Nam (UTC+7)",
+          metric: "Loại trừ Traffic Chủ web (?internal=1)",
           source: "stg.vw_web_events_clean",
           definition:
-            "Mọi mốc ngày đều chuyển từ ingested_at UTC sang AT TIME ZONE 'Asia/Ho_Chi_Minh'.",
+            "Truy cập kèm ?internal=1 hoặc bật Chế độ Chủ web trong ⌘K sẽ gắn metadata.is_internal = true — giữ audit ở raw nhưng loại khỏi mọi KPI stg & mart.",
+        },
+        {
+          metric: "Cận thời gian thực (<=30s) vs Batch ngày",
+          source: "GET /api/analytics · dbt",
+          definition:
+            "Các view cập nhật trong vòng <=30s nhờ CDN cache (s-maxage=30); bảng vật lý mart.agg_daily_kpi được build định kỳ lúc 00:05 UTC+7 bằng dbt trong GitHub Actions.",
+        },
+        {
+          metric: "Đánh đổi Rate Limit Serverless (2A)",
+          source: "web/src/lib/rate-limit.ts",
+          definition:
+            "Sliding window in-memory (40 req / 10s mỗi IP đã băm) hoạt động độc lập theo từng Serverless instance để giữ kiến trúc 0-dependency miễn phí; khi cần chặn toàn cục sẽ nâng cấp Upstash Redis hoặc Vercel WAF.",
         },
       ],
     },
     privacyFooter: {
       title: "Kiến trúc Bảo vệ Riêng tư & Chống nhiễu",
       subtitle:
-        "Quan sát đầy đủ luồng dữ liệu mà không theo dõi định danh hay lưu thông tin nhạy cảm (PII).",
+        "Quan sát đầy đủ luồng dữ liệu minh bạch mà không theo dõi định danh hay lưu thông tin nhạy cảm (PII).",
       items: [
         {
-          title: "Session ID Ẩn danh",
+          title: "Session ID theo Tab",
           detail:
             "Chỉ lưu tạm trong sessionStorage của tab hiện tại, tự xóa khi đóng tab. Không dùng cookie theo dõi.",
         },
@@ -1108,14 +1062,14 @@ GROUP BY session_id;`,
             "IP được băm một chiều cùng chuỗi bí mật trên server để giới hạn tần suất; IP gốc không bao giờ được lưu.",
         },
         {
-          title: "Kiểm soát tại Cổng API",
+          title: "Kiểm soát & Đánh đổi tại API",
           detail:
-            "Giới hạn payload 8 KB, kiểm tra whitelist chặt chẽ bằng Zod và rate limit 40 yêu cầu / 10 giây theo IP đã băm.",
+            "Giới hạn 8 KB, Zod whitelist chặt chẽ và rate limit in-memory theo instance (40 req/10s; hướng nâng cấp: Redis/WAF).",
         },
         {
-          title: "Bảo mật Row-Level Security",
+          title: "Bảo mật RLS & dbt Core",
           detail:
-            "Các schema raw, stg, mart thu hồi toàn bộ quyền của PUBLIC và anon; web chỉ đọc JSON ẩn danh qua service-role RPC.",
+            "Các schema raw, stg, mart thu hồi toàn bộ quyền của PUBLIC và anon; dbt Core kiểm thử schema & runtime DQ hàng ngày.",
         },
       ],
     },
