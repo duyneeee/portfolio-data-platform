@@ -1,0 +1,27 @@
+name: 'portfolio_analytics'
+version: '1.1.0'
+config-version: 2
+
+profile: 'portfolio_analytics'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  portfolio_analytics:
+    +post-hook:
+      - "REVOKE ALL ON {{ this }} FROM PUBLIC, anon, authenticated"
+      - "GRANT SELECT ON {{ this }} TO service_role"
+    staging:
+      +materialized: view
+      +schema: stg
+    marts:
+      +schema: mart

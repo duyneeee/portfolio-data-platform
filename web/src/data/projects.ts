@@ -1,3 +1,4 @@
+import { SQL_SOURCES } from "@/data/sql-sources.generated";
 import type { ProjectCaseStudy } from "@/types/project";
 
 export const PROJECTS: ProjectCaseStudy[] = [
@@ -15,29 +16,29 @@ export const PROJECTS: ProjectCaseStudy[] = [
       vi: "Website Portfolio & Nền tảng Telemetry E2E 2 Tầng",
     },
     subtitle: {
-      en: "Next.js Ingestion API · Supabase Medallion SQL · GitHub Actions · Local Kafka/SQL Server DW",
-      vi: "API Thu thập Next.js · Supabase Medallion SQL · GitHub Actions · Kho Dữ liệu Kafka/SQL Server",
+      en: "Next.js Ingestion API · Supabase + dbt Core Medallion · GitHub Actions (Layer 1 Live) · Local Docker Lab (Phase 3 Planned)",
+      vi: "API Thu thập Next.js · Supabase + dbt Core Medallion · GitHub Actions (Tầng 1 Live) · Local Docker Lab (Phase 3 Dự kiến)",
     },
     tagline: {
-      en: "Self-instrumented portfolio capturing real visitor interactions with zero PII and live Medallion lineage.",
-      vi: "Portfolio tự thu thập tương tác thật với kiến trúc Zero-PII và sơ đồ luồng Medallion trực tiếp.",
+      en: "Self-instrumented portfolio capturing real visitor interactions with zero PII, 33 automated dbt tests, and near-real-time (<=30s) Medallion lineage.",
+      vi: "Portfolio tự thu thập tương tác thật với kiến trúc Zero-PII, 33 bài test dbt tự động và sơ đồ luồng Medallion cận thời gian thực (<=30s).",
     },
     stack: [
       "Next.js App Router",
       "TypeScript",
       "Zod",
       "Supabase PostgreSQL",
+      "dbt Core (dbt-postgres)",
       "GitHub Actions",
-      "Redpanda / Airflow",
     ],
     metricsHighlight: [
       {
-        label: { en: "Medallion Layers", vi: "Tầng Medallion" },
-        value: "3 (raw/stg/mart)",
+        label: { en: "Medallion + dbt Tests", vi: "Tầng Medallion & Test dbt" },
+        value: "3 layers · 33 tests",
       },
       {
-        label: { en: "Ingestion p50 Target", vi: "Độ trễ p50 mục tiêu" },
-        value: "< 300ms",
+        label: { en: "Analytics Freshness SLA", vi: "Độ tươi Dữ liệu (CDN)" },
+        value: "<= 30s near-real-time",
       },
       {
         label: { en: "PII Stored", vi: "Dữ liệu PII lưu trữ" },
@@ -45,27 +46,12 @@ export const PROJECTS: ProjectCaseStudy[] = [
       },
     ],
     sqlPreview: {
-      filename: "sql/supabase/02_stg.sql",
+      filename: "dbt/models/staging/stg_web_events_clean.sql",
       title: {
-        en: "Silver Staging View (Deduplication + Bot Filter + UTC+7)",
-        vi: "Silver View (Chống trùng + Lọc Bot + Múi giờ UTC+7)",
+        en: "dbt Silver Staging View (Bot/Internal Filter + UTC+7)",
+        vi: "dbt Silver View (Lọc Bot/Nội bộ + Múi giờ UTC+7)",
       },
-      code: `CREATE OR REPLACE VIEW stg.vw_web_events_clean AS
-SELECT DISTINCT ON (event_id)
-  event_id,
-  RIGHT(UPPER(session_id), 4) AS session_tag,
-  event_name,
-  page_path,
-  CASE
-    WHEN referrer ~* 'linkedin\\.com' THEN 'LinkedIn'
-    WHEN referrer ~* 'github\\.com'   THEN 'GitHub'
-    ELSE COALESCE(NULLIF(BTRIM(referrer), ''), 'Direct')
-  END AS traffic_source,
-  (ingested_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS event_date_vn
-FROM raw.web_events
-WHERE is_bot = FALSE
-  AND COALESCE((metadata->>'is_load_test')::boolean, FALSE) = FALSE
-ORDER BY event_id, ingested_at ASC;`,
+      code: SQL_SOURCES.stgClean,
     },
     lineageNodes: [
       { id: "client", label: "Browser sendBeacon", layer: "source" },
@@ -86,22 +72,22 @@ ORDER BY event_id, ingested_at ASC;`,
       },
       impact: {
         summary: {
-          en: "Delivers sub-second live observability on /analytics while staying 100% inside Vercel Hobby, Supabase Free (500 MB), and GitHub Actions limits.",
-          vi: "Hiển thị dữ liệu trực tiếp dưới 1 giây trên trang /analytics nhưng vẫn vận hành 100% trong hạn mức miễn phí của Vercel Hobby, Supabase Free và GitHub Actions.",
+          en: "Delivers near-real-time (<=30s CDN cache) observability on /analytics and daily dbt Core incremental builds while staying 100% inside Vercel Hobby, Supabase Free (500 MB), and GitHub Actions limits.",
+          vi: "Hiển thị dữ liệu cận thời gian thực (<=30s CDN cache) trên trang /analytics cùng batch dbt Core hàng ngày nhưng vẫn vận hành 100% trong hạn mức miễn phí của Vercel Hobby, Supabase Free và GitHub Actions.",
         },
         metrics: [
           {
             label: { en: "Monthly Infrastructure Cost", vi: "Chi phí hạ tầng/tháng" },
             value: "$0",
-            delta: "100% Free Tier",
+            delta: "100% Free Tier (Layer 1 Live)",
           },
           {
-            label: { en: "Idempotent Key Conflict Rate", vi: "Lỗi trùng khóa chính" },
-            value: "0%",
-            delta: "UUID v4 + ON CONFLICT DO NOTHING",
+            label: { en: "dbt Core Automated Tests", vi: "Kiểm thử tự động dbt Core" },
+            value: "33 checks",
+            delta: "Schema + failable runtime DQ",
           },
           {
-            label: { en: "Automated Daily Keep-Alive", vi: "Tự động hóa hàng ngày" },
+            label: { en: "Daily dbt Cron & Keep-Alive", vi: "Cron dbt hàng ngày" },
             value: "00:05 UTC+7",
             delta: "Prevents 7-day DB pause",
           },
@@ -109,8 +95,8 @@ ORDER BY event_id, ingested_at ASC;`,
       },
       dataModelLineage: {
         description: {
-          en: "Hybrid Medallion architecture: raw.web_events acts as an append-only RLS-locked bronze log; stg.vw_web_events_clean deduplicates by event_id, strips bots/load-tests, and projects Asia/Ho_Chi_Minh timestamps; mart views power realtime charts while mart.agg_daily_kpi stores daily materialized rollups.",
-          vi: "Kiến trúc Medallion lai: raw.web_events lưu log thô append-only khóa RLS; stg.vw_web_events_clean lọc trùng theo event_id, loại bot/load-test và chuyển múi giờ Việt Nam; tầng mart vừa phục vụ biểu đồ realtime vừa tổng hợp bảng vật lý mart.agg_daily_kpi mỗi ngày.",
+          en: "Hybrid Medallion architecture managed with dbt Core: raw.web_events acts as an append-only RLS-locked bronze log; stg.vw_web_events_clean filters bots, test traffic, and owner ?internal=1 sessions while projecting Asia/Ho_Chi_Minh timestamps; mart views power near-real-time charts while mart.agg_daily_kpi runs as a daily dbt incremental model. (Layer 2 Local Redpanda/Airflow/SQL Server DW is planned for Phase 3.)",
+          vi: "Kiến trúc Medallion lai quản lý bởi dbt Core: raw.web_events lưu log thô append-only khóa RLS; stg.vw_web_events_clean lọc bot, test và traffic nội bộ (?internal=1) rồi chuyển múi giờ Việt Nam; tầng mart phục vụ biểu đồ cận thời gian thực và bảng vật lý mart.agg_daily_kpi chạy incremental hàng ngày bằng dbt. (Tầng 2 Local Redpanda/Airflow/SQL Server DW nằm ở Phase 3 tiếp theo.)",
         },
         tables: [
           {
@@ -126,19 +112,19 @@ ORDER BY event_id, ingested_at ASC;`,
             name: "stg.vw_web_events_clean",
             layer: "stg",
             grain: {
-              en: "1 deduplicated human event in UTC+7",
-              vi: "1 sự kiện người dùng thật đã khử trùng (UTC+7)",
+              en: "1 clean human non-internal event (UTC+7)",
+              vi: "1 sự kiện người dùng thật, không nội bộ (UTC+7)",
             },
-            keys: "DISTINCT ON (event_id)",
+            keys: "dbt view (Bronze PK guarantees event_id)",
           },
           {
             name: "mart.vw_fact_sessions",
             layer: "fact",
             grain: {
-              en: "1 visitor tab session",
-              vi: "1 phiên truy cập của khách",
+              en: "1 ephemeral browser-tab session",
+              vi: "1 phiên theo tab trình duyệt",
             },
-            keys: "GROUP BY session_id",
+            keys: "GROUP BY session_id (with is_single_event)",
           },
           {
             name: "mart.agg_daily_kpi",
@@ -147,7 +133,7 @@ ORDER BY event_id, ingested_at ASC;`,
               en: "1 Vietnam calendar day",
               vi: "1 ngày theo lịch Việt Nam",
             },
-            keys: "PK: event_date_vn",
+            keys: "dbt incremental · unique_key: event_date_vn",
           },
         ],
       },
@@ -209,8 +195,8 @@ ORDER BY event_id, ingested_at ASC;`,
       ],
       resultsLessons: {
         results: {
-          en: "Verified under automated integrity tests and 50+ concurrent request bursts with zero HTTP 500s, sliding-window 429 protection, and instant live dashboard reflection.",
-          vi: "Đã kiểm thử toàn vẹn dữ liệu và tải đồng thời 50+ request với 0 lỗi HTTP 500, cơ chế chặn quá tải 429 hoạt động chuẩn xác và cập nhật dashboard tức thì.",
+          en: "Verified under automated integrity tests, 33 dbt Core checks, and 60-request concurrency bursts (local p50 46.2ms, zero HTTP 500s, sliding-window 429 protection on single-instance tests; serverless per-instance trade-off documented).",
+          vi: "Đã kiểm thử toàn vẹn dữ liệu, 33 bài test dbt Core và burst 60 request đồng thời (local p50 46.2ms, 0 lỗi HTTP 500, rate-limit 429 hoạt động chuẩn trên single-instance và ghi rõ đánh đổi per-instance trên Serverless).",
         },
         lessons: [
           {
@@ -260,15 +246,15 @@ ORDER BY event_id, ingested_at ASC;`,
     metricsHighlight: [
       {
         label: { en: "Synthetic Stores Modeled", vi: "Cửa hàng mô phỏng" },
-        value: "42 stores",
+        value: "42 stores (synthetic)",
       },
       {
-        label: { en: "UOM Reconciliation Errors", vi: "Lỗi sai lệch đơn vị" },
-        value: "0%",
+        label: { en: "UOM Reconciliation Tolerance", vi: "Ngưỡng đối soát đơn vị" },
+        value: "±0.01% (12 SQL assertions)",
       },
       {
-        label: { en: "Report Load Time", vi: "Thời gian tải báo cáo" },
-        value: "< 1.8s",
+        label: { en: "Visual Query Target", vi: "Mục tiêu tải truy vấn" },
+        value: "Pre-aggregated Mart",
       },
     ],
     sqlPreview: {
@@ -461,15 +447,15 @@ JOIN mart.dim_product p ON p.sku_code   = i.sku_code;`,
     ],
     metricsHighlight: [
       {
-        label: { en: "MRR Waterfall Parity", vi: "Độ khớp dòng tiền MRR" },
-        value: "100%",
+        label: { en: "MRR Ledger Tolerance", vi: "Sai số đối soát MRR" },
+        value: "±$0.01 (10 SQL assertions)",
       },
       {
         label: { en: "Webhook Retry Deduplication", vi: "Khử trùng Webhook lặp" },
         value: "QUALIFY / DISTINCT ON",
       },
       {
-        label: { en: "Cohort Window", vi: "Chu kỳ Cohort" },
+        label: { en: "Synthetic Cohort Window", vi: "Chu kỳ Cohort mô phỏng" },
         value: "12 Months",
       },
     ],
@@ -522,9 +508,9 @@ FROM with_prev;`,
         },
         metrics: [
           {
-            label: { en: "Reconciliation Variance", vi: "Sai số đối soát MRR" },
-            value: "$0.00",
-            delta: "Ledger-balanced",
+            label: { en: "Ledger Balance Check", vi: "Kiểm tra cân đối sổ cái" },
+            value: "±$0.01 tol.",
+            delta: "Verified across 10 SQL reconciliation assertions",
           },
           {
             label: { en: "Synthetic Accounts Modeled", vi: "Tài khoản mô phỏng" },

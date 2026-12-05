@@ -41,12 +41,27 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://portfolio-data-platform-theta.vercel.app"),
   title: {
-    default: "Tran Duc Duy | Analytics Engineer & Telemetry Data Platform",
+    default: "Tran Duc Duy | Data Analyst → Analytics Engineer",
     template: "%s | Tran Duc Duy",
   },
   description:
-    "Personal portfolio and end-to-end cloud telemetry data platform by Tran Duc Duy (Data Analyst to Analytics Engineer): Medallion SQL, Star Schema BI, and live /analytics.",
+    "Personal portfolio and end-to-end cloud telemetry data platform by Tran Duc Duy (Data Analyst → Analytics Engineer): dbt Core Medallion SQL, Star Schema BI, and live /analytics.",
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Tran Duc Duy Portfolio",
+    title: "Tran Duc Duy | Data Analyst → Analytics Engineer",
+    description:
+      "Medallion SQL pipelines, dbt Core tests, Star Schema BI case studies, and near-real-time Zero-PII telemetry on /analytics.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tran Duc Duy | Data Analyst → Analytics Engineer",
+    description:
+      "Medallion SQL pipelines, dbt Core tests, Star Schema BI case studies, and live /analytics telemetry.",
+  },
 };
 
 export default function RootLayout({

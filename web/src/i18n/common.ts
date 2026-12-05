@@ -43,12 +43,16 @@ export interface CommonDictionary {
       goHome: string;
       goProjects: string;
       goAnalytics: string;
+      goDbtDocs: string;
       downloadCv: string;
       emailContact: string;
       openGithub: string;
       openLinkedin: string;
       toggleTheme: string;
       toggleLang: string;
+      toggleInternalMode: string;
+      internalOn: string;
+      internalOff: string;
     };
     shortcutHint: string;
     closeLabel: string;
@@ -67,12 +71,12 @@ export interface CommonDictionary {
 export const commonCopy: Record<Language, CommonDictionary> = {
   en: {
     nav: {
-      brand: "TDD // AE",
+      brand: "TDD // DA→AE",
       home: "Home",
       projects: "Projects",
       analytics: "Live Analytics",
       downloadCv: "CV",
-      openCommand: "Command Palette",
+      openCommand: "Open Command Palette (⌘K)",
       openMenu: "Open navigation menu",
       closeMenu: "Close navigation menu",
       switchToLight: "Switch to light theme",
@@ -108,35 +112,39 @@ export const commonCopy: Record<Language, CommonDictionary> = {
         goHome: "Home — Overview & Stack Map",
         goProjects: "Projects — 7-Part Case Studies",
         goAnalytics: "Live Analytics — Medallion Telemetry",
+        goDbtDocs: "dbt Docs & Lineage Graph (New Tab)",
         downloadCv: "Download CV (PDF) & Emit cv_download",
         emailContact: "Email Tran Duc Duy",
         openGithub: "Open GitHub Profile",
         openLinkedin: "Open LinkedIn Profile",
         toggleTheme: "Toggle Dark / Light Theme",
         toggleLang: "Switch Language (EN / VI)",
+        toggleInternalMode: "Owner / Internal Mode (Exclude my clicks)",
+        internalOn: "ON",
+        internalOff: "OFF",
       },
       shortcutHint: "Esc to close · ↑↓ to navigate · ↵ to select",
       closeLabel: "Close command palette",
     },
     footer: {
-      roleLine: "Tran Duc Duy · Analytics Engineer · Ho Chi Minh City, Vietnam",
+      roleLine: "Tran Duc Duy · Data Analyst → Analytics Engineer · Ho Chi Minh City",
       telemetryNote:
-        "This site eats its own cooking: navigation, project clicks, and CV downloads flow through POST /api/events into Supabase Medallion views.",
+        "This site runs on its own telemetry: page views, project clicks, and CV downloads flow via POST /api/events into Supabase & dbt Core models.",
       privacyBadge: "Zero-PII Telemetry · Salted SHA-256 IP Hash · No Tracking Cookies",
       navigationTitle: "Explore",
       connectTitle: "Connect",
       backToTop: "Back to top",
-      copyright: "Built with Next.js, Supabase PostgreSQL & GitHub Actions.",
+      copyright: "Built with Next.js, Supabase PostgreSQL, dbt Core & GitHub Actions.",
     },
   },
   vi: {
     nav: {
-      brand: "TDD // AE",
+      brand: "TDD // DA→AE",
       home: "Trang chủ",
       projects: "Dự án",
       analytics: "Live Analytics",
       downloadCv: "CV",
-      openCommand: "Bảng lệnh nhanh",
+      openCommand: "Mở bảng lệnh nhanh (⌘K)",
       openMenu: "Mở menu điều hướng",
       closeMenu: "Đóng menu điều hướng",
       switchToLight: "Chuyển sang giao diện sáng",
@@ -172,25 +180,29 @@ export const commonCopy: Record<Language, CommonDictionary> = {
         goHome: "Trang chủ — Tổng quan & Stack Map",
         goProjects: "Dự án — Case Study 7 phần",
         goAnalytics: "Live Analytics — Medallion Telemetry",
+        goDbtDocs: "dbt Docs & Sơ đồ Lineage (Tab mới)",
         downloadCv: "Tải CV (PDF) & Ghi nhận cv_download",
         emailContact: "Gửi Email cho Trần Đức Duy",
         openGithub: "Mở GitHub Cá nhân",
         openLinkedin: "Mở LinkedIn Cá nhân",
         toggleTheme: "Đổi giao diện Tối / Sáng",
         toggleLang: "Đổi ngôn ngữ (EN / VI)",
+        toggleInternalMode: "Chế độ Chủ web (Loại trừ click của tôi)",
+        internalOn: "BẬT",
+        internalOff: "TẮT",
       },
       shortcutHint: "Esc để đóng · ↑↓ di chuyển · ↵ chọn",
       closeLabel: "Đóng bảng lệnh",
     },
     footer: {
-      roleLine: "Trần Đức Duy · Analytics Engineer · TP. Hồ Chí Minh, Việt Nam",
+      roleLine: "Trần Đức Duy · Data Analyst → Analytics Engineer · TP. Hồ Chí Minh",
       telemetryNote:
-        "Website tự vận hành pipeline dữ liệu thật: lượt xem, click dự án và tải CV đi qua POST /api/events vào Medallion views trên Supabase.",
+        "Website tự vận hành pipeline dữ liệu thật: lượt xem, click dự án và tải CV đi qua POST /api/events vào Supabase & các model dbt Core.",
       privacyBadge: "Zero-PII Telemetry · Salted SHA-256 IP Hash · Không Cookie Theo Dõi",
       navigationTitle: "Khám phá",
       connectTitle: "Kết nối",
       backToTop: "Lên đầu trang",
-      copyright: "Xây dựng với Next.js, Supabase PostgreSQL & GitHub Actions.",
+      copyright: "Xây dựng với Next.js, Supabase PostgreSQL, dbt Core & GitHub Actions.",
     },
   },
 };

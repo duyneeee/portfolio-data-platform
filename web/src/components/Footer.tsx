@@ -101,14 +101,17 @@ export function Footer() {
               </p>
               <ul className="space-y-1.5">
                 <li>
-                  <a
-                    href={`mailto:${PROFILE.email}`}
-                    onClick={() => handleOutbound("email")}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleOutbound("email");
+                      window.location.href = `mailto:${PROFILE.emailUser}@${PROFILE.emailDomain}`;
+                    }}
                     className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
                   >
                     <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Email</span>
-                  </a>
+                  </button>
                 </li>
                 <li>
                   <a

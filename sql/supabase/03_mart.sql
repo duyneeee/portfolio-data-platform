@@ -1,13 +1,13 @@
 -- =============================================================================
 -- File: sql/supabase/03_mart.sql
--- Purpose: Create the Gold (mart) schema, realtime analytics views, data quality
---          summary view, physical daily KPI aggregation table + upsert function,
+-- Purpose: Create the Gold (mart) schema, near-real-time analytics views,
+--          failable Data Quality summary view, physical daily KPI rollup table,
 --          and service_role-only RPC wrappers in public for Next.js PostgREST.
 -- Layer: Mart (Gold) + Public Service-Role RPC Boundary
 -- Grain:
 --   - mart.vw_fact_web_events : 1 clean human event
---   - mart.vw_fact_sessions   : 1 visitor session (session_id)
---   - mart.vw_data_quality    : 1 live DQ status row
+--   - mart.vw_fact_sessions   : 1 browser-tab session (session_id)
+--   - mart.vw_data_quality    : 1 live DQ status row (failable + schema checks)
 --   - mart.agg_daily_kpi      : 1 Vietnam calendar day (event_date_vn)
 -- Idempotency: Safe to re-run (CREATE SCHEMA/TABLE IF NOT EXISTS,
 --              CREATE OR REPLACE VIEW/FUNCTION, idempotent REVOKE/GRANT).
@@ -18,7 +18,7 @@ CREATE SCHEMA IF NOT EXISTS mart;
 REVOKE ALL ON SCHEMA mart FROM PUBLIC, anon, authenticated;
 GRANT USAGE ON SCHEMA mart TO service_role;
 
--- 1. Realtime Fact View: Clean Web Events
+-- 1. Fact View: Clean Web Events (synced with dbt mart_fact_web_events.sql)
 CREATE OR REPLACE VIEW mart.vw_fact_web_events AS
 SELECT
   event_id,
@@ -42,7 +42,7 @@ FROM stg.vw_web_events_clean;
 REVOKE ALL ON TABLE mart.vw_fact_web_events FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE mart.vw_fact_web_events TO service_role;
 
--- 2. Realtime Fact View: Sessions
+-- 2. Fact View: Tab Sessions (synced with dbt mart_fact_sessions.sql)
 CREATE OR REPLACE VIEW mart.vw_fact_sessions AS
 SELECT
   session_id,
@@ -60,14 +60,15 @@ SELECT
   BOOL_OR(event_name = 'cv_download') AS has_cv_download,
   (ARRAY_AGG(traffic_source ORDER BY ingested_at ASC))[1] AS traffic_source,
   (ARRAY_AGG(device_type ORDER BY ingested_at ASC))[1] AS device_type,
-  (ARRAY_AGG(country_code ORDER BY ingested_at ASC))[1] AS country_code
+  (ARRAY_AGG(country_code ORDER BY ingested_at ASC))[1] AS country_code,
+  (COUNT(*) = 1) AS is_single_event
 FROM stg.vw_web_events_clean
 GROUP BY session_id;
 
 REVOKE ALL ON TABLE mart.vw_fact_sessions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE mart.vw_fact_sessions TO service_role;
 
--- 3. Physical Daily Aggregation Table (populated by GitHub Actions daily cron)
+-- 3. Physical Daily Aggregation Table (managed by dbt incremental / daily cron)
 CREATE TABLE IF NOT EXISTS mart.agg_daily_kpi (
   event_date_vn   DATE        PRIMARY KEY,
   total_events    INT         NOT NULL,
@@ -82,7 +83,7 @@ CREATE TABLE IF NOT EXISTS mart.agg_daily_kpi (
 REVOKE ALL ON TABLE mart.agg_daily_kpi FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE mart.agg_daily_kpi TO service_role;
 
--- 4. Live Data Quality View (1 row)
+-- 4. Live Data Quality View (synced with dbt mart_data_quality.sql)
 CREATE OR REPLACE VIEW mart.vw_data_quality AS
 SELECT
   (SELECT COUNT(*)::int FROM raw.web_events) AS total_raw_events,
@@ -93,7 +94,17 @@ SELECT
   (SELECT COUNT(*) FILTER (WHERE event_name NOT IN ('page_view', 'project_click', 'cv_download', 'outbound_click'))::int FROM raw.web_events) AS invalid_event_names,
   (SELECT MAX(ingested_at) FROM raw.web_events) AS last_ingested_at,
   (SELECT COUNT(*)::int FROM mart.agg_daily_kpi) AS agg_daily_kpi_rows,
-  (SELECT MAX(updated_at) FROM mart.agg_daily_kpi) AS last_agg_updated_at;
+  (SELECT MAX(updated_at) FROM mart.agg_daily_kpi) AS last_agg_updated_at,
+  (SELECT COUNT(*) FILTER (WHERE LOWER(COALESCE(metadata->>'is_internal', 'false')) IN ('true', 't', '1', 'yes', 'y', 'on'))::int FROM raw.web_events) AS internal_filtered,
+  (SELECT COUNT(*) FILTER (WHERE client_ts > ingested_at + INTERVAL '5 minutes')::int FROM raw.web_events) AS future_timestamps,
+  (SELECT COUNT(*) FILTER (WHERE page_path !~ '^/(|projects(/[a-z0-9-]+)?|analytics|dbt-docs(/.*)?)$')::int FROM raw.web_events) AS unexpected_page_paths,
+  (SELECT COUNT(*) FILTER (WHERE session_id !~ '^sess_[a-zA-Z0-9_-]{4,40}$')::int FROM raw.web_events) AS invalid_session_ids,
+  COALESCE((SELECT counter_value::int FROM raw.ingest_counters WHERE counter_key = 'duplicate_retries_absorbed'), 0) AS duplicate_retries_absorbed,
+  (SELECT COUNT(*) FILTER (WHERE ingested_at >= NOW() - INTERVAL '24 hours')::int FROM stg.vw_web_events_clean) AS events_last_24h,
+  COALESCE((SELECT ROUND((COUNT(*) FILTER (WHERE ingested_at >= NOW() - INTERVAL '7 days'))::numeric / 7.0, 1) FROM stg.vw_web_events_clean), 0) AS avg_daily_events_7d,
+  (SELECT ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY ingest_latency_ms))::int FROM raw.web_events WHERE ingest_latency_ms IS NOT NULL) AS p50_ingest_ms,
+  (SELECT ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ingest_latency_ms))::int FROM raw.web_events WHERE ingest_latency_ms IS NOT NULL) AS p95_ingest_ms,
+  (SELECT COUNT(*) FILTER (WHERE ingest_latency_ms IS NOT NULL)::int FROM raw.web_events) AS measured_latency_samples;
 
 REVOKE ALL ON TABLE mart.vw_data_quality FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE mart.vw_data_quality TO service_role;
@@ -172,8 +183,15 @@ AS $$
 DECLARE
   v_event_id    UUID;
   v_inserted_id UUID;
+  v_latency_ms  INT;
+  v_is_test     BOOLEAN := FALSE;
 BEGIN
   v_event_id := (p_event->>'event_id')::uuid;
+  v_latency_ms := NULLIF(p_event->>'ingest_latency_ms', '')::int;
+  v_is_test := (
+    LOWER(COALESCE(p_event->'metadata'->>'is_load_test', 'false')) IN ('true', 't', '1', 'yes', 'y', 'on')
+    OR LOWER(COALESCE(p_event->'metadata'->>'is_test', 'false')) IN ('true', 't', '1', 'yes', 'y', 'on')
+  );
 
   INSERT INTO raw.web_events (
     event_id,
@@ -190,7 +208,8 @@ BEGIN
     is_bot,
     client_ts,
     ingested_at,
-    metadata
+    metadata,
+    ingest_latency_ms
   )
   VALUES (
     v_event_id,
@@ -210,10 +229,22 @@ BEGIN
     CASE
       WHEN p_event->'metadata' IS NULL OR jsonb_typeof(p_event->'metadata') <> 'object' THEN '{}'::jsonb
       ELSE p_event->'metadata'
+    END,
+    CASE
+      WHEN v_latency_ms IS NULL THEN NULL
+      ELSE GREATEST(1, LEAST(v_latency_ms, 60000))
     END
   )
   ON CONFLICT (event_id) DO NOTHING
   RETURNING event_id INTO v_inserted_id;
+
+  IF v_inserted_id IS NULL AND NOT v_is_test THEN
+    INSERT INTO raw.ingest_counters (counter_key, counter_value, updated_at)
+    VALUES ('duplicate_retries_absorbed', 1, NOW())
+    ON CONFLICT (counter_key) DO UPDATE SET
+      counter_value = raw.ingest_counters.counter_value + 1,
+      updated_at    = NOW();
+  END IF;
 
   RETURN jsonb_build_object(
     'status', 'accepted',
@@ -226,7 +257,25 @@ $$;
 REVOKE ALL ON FUNCTION public.rpc_ingest_web_event(JSONB) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rpc_ingest_web_event(JSONB) TO service_role;
 
--- 7. Service-Role-Only RPC: Anonymized Analytics Snapshot (AnalyticsResponse)
+-- 7. Service-Role-Only RPC: Record Measured Ingestion Latency
+CREATE OR REPLACE FUNCTION public.rpc_record_ingest_latency(p_event_id UUID, p_latency_ms INT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = raw, pg_temp
+AS $$
+BEGIN
+  UPDATE raw.web_events
+  SET ingest_latency_ms = GREATEST(1, LEAST(p_latency_ms, 60000))
+  WHERE event_id = p_event_id
+    AND ingest_latency_ms IS NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.rpc_record_ingest_latency(UUID, INT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rpc_record_ingest_latency(UUID, INT) TO service_role;
+
+-- 8. Service-Role-Only RPC: Anonymized Analytics Snapshot (AnalyticsResponse)
 CREATE OR REPLACE FUNCTION public.rpc_get_analytics_snapshot()
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -235,29 +284,41 @@ SECURITY DEFINER
 SET search_path = raw, stg, mart, pg_temp
 AS $$
 DECLARE
-  v_dq              RECORD;
-  v_total_sessions  INT := 0;
-  v_page_views      INT := 0;
-  v_project_clicks  INT := 0;
-  v_cv_downloads    INT := 0;
-  v_outbound_clicks INT := 0;
-  v_avg_dur_sec     INT := 0;
-  v_daily_trend     JSONB := '[]'::jsonb;
-  v_traffic_sources JSONB := '[]'::jsonb;
-  v_devices         JSONB := '[]'::jsonb;
-  v_top_projects    JSONB := '[]'::jsonb;
-  v_funnel          JSONB := '[]'::jsonb;
-  v_samples_raw     JSONB := '[]'::jsonb;
-  v_samples_stg     JSONB := '[]'::jsonb;
-  v_samples_mart    JSONB := '[]'::jsonb;
-  v_now             TIMESTAMPTZ := NOW();
+  v_dq                   RECORD;
+  v_total_sessions       INT := 0;
+  v_page_views           INT := 0;
+  v_project_clicks       INT := 0;
+  v_cv_downloads         INT := 0;
+  v_outbound_clicks      INT := 0;
+  v_avg_dur_sec          INT := 0;
+  v_median_engaged_sec   INT := 0;
+  v_bounce_rate_pct      NUMERIC := 0;
+  v_freshness_status     TEXT := 'empty';
+  v_volume_status        TEXT := 'ok';
+  v_daily_trend          JSONB := '[]'::jsonb;
+  v_traffic_sources      JSONB := '[]'::jsonb;
+  v_devices              JSONB := '[]'::jsonb;
+  v_top_projects         JSONB := '[]'::jsonb;
+  v_funnel               JSONB := '[]'::jsonb;
+  v_samples_raw          JSONB := '[]'::jsonb;
+  v_samples_stg          JSONB := '[]'::jsonb;
+  v_samples_mart         JSONB := '[]'::jsonb;
+  v_now                  TIMESTAMPTZ := NOW();
 BEGIN
   SELECT * INTO v_dq FROM mart.vw_data_quality;
 
   SELECT
     COUNT(*)::int,
-    COALESCE(ROUND(AVG(duration_sec))::int, 0)
-  INTO v_total_sessions, v_avg_dur_sec
+    COALESCE(ROUND(AVG(duration_sec))::int, 0),
+    COALESCE(
+      ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_sec) FILTER (WHERE total_events > 1))::int,
+      0
+    ),
+    COALESCE(
+      ROUND(100.0 * COUNT(*) FILTER (WHERE total_events = 1) / NULLIF(COUNT(*), 0), 1),
+      0
+    )
+  INTO v_total_sessions, v_avg_dur_sec, v_median_engaged_sec, v_bounce_rate_pct
   FROM mart.vw_fact_sessions;
 
   SELECT
@@ -267,6 +328,21 @@ BEGIN
     COUNT(*) FILTER (WHERE event_name = 'outbound_click')::int
   INTO v_page_views, v_project_clicks, v_cv_downloads, v_outbound_clicks
   FROM mart.vw_fact_web_events;
+
+  IF v_dq.last_ingested_at IS NULL THEN
+    v_freshness_status := 'empty';
+  ELSIF v_dq.last_ingested_at >= (v_now - INTERVAL '7 days') THEN
+    v_freshness_status := 'ok';
+  ELSE
+    v_freshness_status := 'stale';
+  END IF;
+
+  IF COALESCE(v_dq.avg_daily_events_7d, 0) < 5
+     OR COALESCE(v_dq.events_last_24h, 0) <= (COALESCE(v_dq.avg_daily_events_7d, 0) * 4 + 20) THEN
+    v_volume_status := 'ok';
+  ELSE
+    v_volume_status := 'spike';
+  END IF;
 
   SELECT COALESCE(
     jsonb_agg(
@@ -361,7 +437,7 @@ BEGIN
   ) p;
 
   SELECT jsonb_build_array(
-    jsonb_build_object('step', 'Sessions', 'count', COUNT(*)::int),
+    jsonb_build_object('step', 'Tab Sessions', 'count', COUNT(*)::int),
     jsonb_build_object('step', 'Project Click', 'count', COUNT(*) FILTER (WHERE has_project_click)::int),
     jsonb_build_object('step', 'CV Download', 'count', COUNT(*) FILTER (WHERE has_cv_download)::int),
     jsonb_build_object('step', 'Outbound Contact', 'count', COUNT(*) FILTER (WHERE outbound_clicks > 0)::int)
@@ -491,7 +567,14 @@ BEGIN
       'cv_downloads', v_cv_downloads,
       'outbound_clicks', v_outbound_clicks,
       'bots_filtered', COALESCE(v_dq.bots_filtered, 0),
+      'internal_filtered', COALESCE(v_dq.internal_filtered, 0),
       'avg_session_duration_sec', v_avg_dur_sec,
+      'median_engaged_duration_sec', v_median_engaged_sec,
+      'bounce_rate_pct', v_bounce_rate_pct,
+      'duplicate_retries_absorbed', COALESCE(v_dq.duplicate_retries_absorbed, 0),
+      'p50_ingest_ms', v_dq.p50_ingest_ms,
+      'p95_ingest_ms', v_dq.p95_ingest_ms,
+      'measured_latency_samples', COALESCE(v_dq.measured_latency_samples, 0),
       'last_ingested_at', CASE
         WHEN v_dq.last_ingested_at IS NULL THEN NULL
         ELSE to_char(v_dq.last_ingested_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
@@ -506,6 +589,15 @@ BEGIN
       'null_session_ids', COALESCE(v_dq.null_session_ids, 0),
       'invalid_event_names', COALESCE(v_dq.invalid_event_names, 0),
       'bots_filtered', COALESCE(v_dq.bots_filtered, 0),
+      'internal_filtered', COALESCE(v_dq.internal_filtered, 0),
+      'future_timestamps', COALESCE(v_dq.future_timestamps, 0),
+      'unexpected_page_paths', COALESCE(v_dq.unexpected_page_paths, 0),
+      'invalid_session_ids', COALESCE(v_dq.invalid_session_ids, 0),
+      'duplicate_retries_absorbed', COALESCE(v_dq.duplicate_retries_absorbed, 0),
+      'events_last_24h', COALESCE(v_dq.events_last_24h, 0),
+      'avg_daily_events_7d', COALESCE(v_dq.avg_daily_events_7d, 0),
+      'freshness_status', v_freshness_status,
+      'volume_anomaly_status', v_volume_status,
       'agg_daily_kpi_rows', COALESCE(v_dq.agg_daily_kpi_rows, 0),
       'last_agg_updated_at', CASE
         WHEN v_dq.last_agg_updated_at IS NULL THEN NULL
@@ -515,6 +607,9 @@ BEGIN
         COALESCE(v_dq.duplicate_event_ids, 0) = 0
         AND COALESCE(v_dq.null_session_ids, 0) = 0
         AND COALESCE(v_dq.invalid_event_names, 0) = 0
+        AND COALESCE(v_dq.future_timestamps, 0) = 0
+        AND COALESCE(v_dq.unexpected_page_paths, 0) = 0
+        AND COALESCE(v_dq.invalid_session_ids, 0) = 0
       )
     ),
     'daily_trend', v_daily_trend,

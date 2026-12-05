@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   Activity,
-  Command as CommandIcon,
   FileDown,
   Menu,
   Moon,
@@ -238,10 +237,10 @@ export function Navbar() {
             type="button"
             onClick={handleOpenCommand}
             aria-label={copy.nav.openCommand}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 font-mono text-xs text-[var(--text-mute)] transition-colors hover:border-[var(--primary)] hover:text-[var(--text)]"
+            title={copy.nav.openCommand}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
           >
-            <CommandIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">K</span>
+            <span aria-hidden="true">⌘K</span>
           </button>
 
           <button
