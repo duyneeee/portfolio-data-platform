@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { useI18n } from "@/i18n/I18nProvider";
 import { projectsCopy } from "@/i18n/projects";
 import { PROJECTS } from "@/data/projects";
@@ -80,23 +81,32 @@ export function ProjectsCatalog() {
 
       {/* Cards Grid */}
       <section className="mt-6 grid grid-cols-1 gap-6">
-        {filtered.map((project) => (
-          <ProjectCard
-            key={project.slug}
-            project={project}
-            pagePath="/projects"
-            source="projects_catalog"
-            labels={{
-              liveBadge: copy.liveBadge,
-              syntheticBadge: copy.syntheticBadge,
-              previewSql: copy.previewSql,
-              hideSql: copy.hideSql,
-              readCaseStudy: copy.readCaseStudy,
-              openLiveAnalytics: copy.openLiveAnalytics,
-              lineageLabel: copy.lineageLabel,
-            }}
-          />
-        ))}
+        {filtered.map((project, index) => {
+          const card = (
+            <ProjectCard
+              project={project}
+              pagePath="/projects"
+              source="projects_catalog"
+              labels={{
+                liveBadge: copy.liveBadge,
+                syntheticBadge: copy.syntheticBadge,
+                previewSql: copy.previewSql,
+                hideSql: copy.hideSql,
+                readCaseStudy: copy.readCaseStudy,
+                openLiveAnalytics: copy.openLiveAnalytics,
+                lineageLabel: copy.lineageLabel,
+              }}
+            />
+          );
+          if (index === 0) {
+            return <div key={project.slug}>{card}</div>;
+          }
+          return (
+            <ScrollReveal key={project.slug} delay={index * 0.08}>
+              {card}
+            </ScrollReveal>
+          );
+        })}
       </section>
     </div>
   );

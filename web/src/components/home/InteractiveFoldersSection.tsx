@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Activity, ArrowUpRight, FolderKanban, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { homeCopy } from "@/i18n/home";
@@ -27,7 +28,7 @@ interface FolderItem {
 
 function FolderCard({ item }: { item: FolderItem }) {
   const [hovered, setHovered] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const Icon = item.icon;
 
   // Slightly peek out at rest so touch users still enjoy layered cards; fan wide on hover

@@ -24,6 +24,35 @@ export interface AnalyticsDictionary {
     lastUpdatedPrefix: string;
     neverUpdated: string;
   };
+  modeToggle: {
+    dataSourceLabel: string;
+    sampleOption: string;
+    liveOption: string;
+    sampleBanner: string;
+    liveRichBanner: string;
+    switchToLive: string;
+    switchToSample: string;
+    viewTabs: {
+      executive: string;
+      engineering: string;
+    };
+    inspectFullSpecsCta: string;
+    backToExecutiveCta: string;
+    specsSummaryPill: string;
+  };
+  insights: {
+    sectionTitle: string;
+    sectionSubtitle: string;
+    topChannelTitle: string;
+    topChannelShareSuffix: string;
+    topChannelFallback: string;
+    peakWindowTitle: string;
+    peakWindowEventsSuffix: string;
+    peakWindowFallback: string;
+    conversionTitle: string;
+    conversionTopProjectPrefix: string;
+    conversionFallback: string;
+  };
   architecture: {
     sectionTitle: string;
     sectionSubtitle: string;
@@ -33,6 +62,10 @@ export interface AnalyticsDictionary {
     testEventDeduplicated: string;
     testEventFailed: string;
     hintClickNode: string;
+    pauseFlow: string;
+    playFlow: string;
+    prevStage: string;
+    nextStage: string;
     inspectorTitle: string;
     closeInspector: string;
     sqlHeading: string;
@@ -189,6 +222,10 @@ export interface AnalyticsDictionary {
     latencyLabel: string;
     latencyAwaiting: string;
     retriesLabel: string;
+    viewsPerSessionPrefix: string;
+    ctrPrefix: string;
+    cvConvPrefix: string;
+    outboundSuffix: string;
     totalCleanEvents: {
       label: string;
       hint: string;
@@ -237,6 +274,15 @@ export interface AnalyticsDictionary {
       seriesEvents: string;
       seriesSessions: string;
       colSource: string;
+      centerTotalLabel: string;
+    };
+    hourlyActivity: {
+      title: string;
+      subtitle: string;
+      seriesEvents: string;
+      seriesSessions: string;
+      colHour: string;
+      peakBadge: string;
     };
     deviceBreakdown: {
       title: string;
@@ -253,6 +299,7 @@ export interface AnalyticsDictionary {
       seriesClicks: string;
       colStep: string;
       colProject: string;
+      conversionLabel: string;
     };
   };
   semanticLayer: {
@@ -293,17 +340,53 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       lastUpdatedPrefix: "Snapshot",
       neverUpdated: "cold baseline",
     },
-    architecture: {
-      sectionTitle: "Pipeline Architecture & Single-Source SQL",
+    modeToggle: {
+      dataSourceLabel: "Dataset",
+      sampleOption: "Demo Benchmark (30d)",
+      liveOption: "Live Telemetry",
+      sampleBanner:
+        "Displaying a 30-day portfolio benchmark dataset so charts & insights showcase full analytical depth while live traffic is still warming up.",
+      liveRichBanner:
+        "Connected to live Supabase telemetry views (near-real-time <=30s CDN cache).",
+      switchToLive: "View Live Telemetry",
+      switchToSample: "Compare Demo Benchmark",
+      viewTabs: {
+        executive: "Executive Dashboard",
+        engineering: "Engineering Specs & SQL",
+      },
+      inspectFullSpecsCta: "Inspect Full SQL, dbt DQ Assertions & Semantic Layer",
+      backToExecutiveCta: "Back to Executive Dashboard",
+      specsSummaryPill: "33/33 dbt Core tests passing · 0 PII stored · RLS locked",
+    },
+    insights: {
+      sectionTitle: "Key Analyst Takeaways",
       sectionSubtitle:
-        "Click any stage to inspect the exact SQL / dbt model deployed from the repository along with anonymized sample rows, or fire a test event end-to-end.",
+        "Executive insights automatically synthesized from the active telemetry cohort.",
+      topChannelTitle: "Top Acquisition Channel",
+      topChannelShareSuffix: "of sessions",
+      topChannelFallback: "Awaiting attribution samples to compute channel share.",
+      peakWindowTitle: "Peak Activity Window (UTC+7)",
+      peakWindowEventsSuffix: "events logged",
+      peakWindowFallback: "Awaiting time-stamped events to identify peak hours.",
+      conversionTitle: "Recruiter Funnel & Top Case Study",
+      conversionTopProjectPrefix: "Most inspected",
+      conversionFallback: "Click any project or send a test event to compute funnel rates.",
+    },
+    architecture: {
+      sectionTitle: "Live Pipeline Flow & Interactive SQL",
+      sectionSubtitle:
+        "Watch data packets stream from Browser to Gold Mart, or click any stage to open its SQL model & live rows in a modal.",
       sendTestEvent: "Send test event",
       sendingTestEvent: "Sending event...",
-      testEventSentOk: "Event accepted (202) and pipeline refreshed.",
+      testEventSentOk: "Event accepted (202) and live telemetry refreshed.",
       testEventDeduplicated: "Event deduplicated (202) via event_id PK.",
       testEventFailed:
         "Event could not reach Supabase; recorded locally in session receipt.",
-      hintClickNode: "Select any node to inspect repo-synced SQL & samples",
+      hintClickNode: "Click any stage node above to inspect its SQL model & anonymized rows",
+      pauseFlow: "Pause flow",
+      playFlow: "Play flow",
+      prevStage: "Prev stage",
+      nextStage: "Next stage",
       inspectorTitle: "Node Inspector",
       closeInspector: "Close inspector",
       sqlHeading: "Transformation / Contract",
@@ -315,7 +398,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         browser: {
           title: "Browser",
           subtitle: "Client Tracker",
-          badge: "sendBeacon",
+          badge: "beacon",
           description:
             "Generates UUID v4 event_id & tab-scoped sessionStorage session_id (no cookies), attaches is_internal when ?internal=1 is enabled, and sends non-blocking telemetry.",
           sqlTitle: "Client Payload Contract (web/src/lib/tracker.ts)",
@@ -333,7 +416,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         api: {
           title: "/api/events",
           subtitle: "Zod + Best-Effort Limit",
-          badge: "server UTC",
+          badge: "UTC API",
           description:
             "Validates 8 KB payload with Zod, applies per-instance in-memory sliding-window rate limit (40 req/10s trade-off), hashes IP with SHA-256 + salt, flags bots, and logs measured RPC latency.",
           sqlTitle: "Server Enrichment + RPC Call (sql/supabase/03_mart.sql)",
@@ -342,7 +425,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         raw: {
           title: "raw.web_events",
           subtitle: "Bronze Append-Only",
-          badge: "PK event_id + RLS",
+          badge: "Bronze RLS",
           description:
             "RLS-protected Bronze table storing every valid event with UUID primary key idempotency and duplicate retry counter. Public anon role has zero access.",
           sqlTitle: "Bronze DDL & RLS (sql/supabase/01_raw.sql)",
@@ -351,7 +434,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         stg: {
           title: "stg.vw_web_events_clean",
           subtitle: "Silver (dbt View)",
-          badge: "UTC+7 + no PII",
+          badge: "Silver dbt",
           description:
             "Managed by dbt Core. Relies on Bronze PK for event_id uniqueness (no redundant DISTINCT ON), filters bots, load/integrity tests, and owner ?internal=1 traffic, and converts UTC to Asia/Ho_Chi_Minh.",
           sqlTitle: "dbt Silver Model (dbt/models/staging/stg_web_events_clean.sql)",
@@ -360,7 +443,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         mart: {
           title: "mart.vw_fact_sessions / agg_daily_kpi",
           subtitle: "Gold (dbt Views + Batch)",
-          badge: "views + daily batch",
+          badge: "Gold Mart",
           description:
             "Combines near-real-time session views (including is_single_event for bounce rate & median engaged duration) with physical daily incremental table mart.agg_daily_kpi built by GitHub Actions dbt cron.",
           sqlTitle: "dbt Gold Session Model (dbt/models/marts/mart_fact_sessions.sql)",
@@ -535,6 +618,10 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       latencyLabel: "Measured Ingest RPC",
       latencyAwaiting: "awaiting live sample",
       retriesLabel: "Duplicate Retries Absorbed",
+      viewsPerSessionPrefix: "avg",
+      ctrPrefix: "CTR",
+      cvConvPrefix: "CV rate",
+      outboundSuffix: "outbound",
       totalCleanEvents: {
         label: "Clean Events",
         hint: "Human, non-internal Silver events",
@@ -579,11 +666,20 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         colDate: "Date (UTC+7)",
       },
       trafficSources: {
-        title: "Traffic Sources",
-        subtitle: "Normalized referrer attribution in Silver layer",
+        title: "Traffic Sources Donut",
+        subtitle: "First-touch attribution share across sessions",
         seriesEvents: "Events",
         seriesSessions: "Tab Sessions",
         colSource: "Source",
+        centerTotalLabel: "sessions",
+      },
+      hourlyActivity: {
+        title: "Hourly Activity Distribution (UTC+7)",
+        subtitle: "24-hour visitor rhythm highlighting top 3 peak hours in yellow",
+        seriesEvents: "Events",
+        seriesSessions: "Tab Sessions",
+        colHour: "Hour (UTC+7)",
+        peakBadge: "Peak hours highlighted",
       },
       deviceBreakdown: {
         title: "Device Breakdown",
@@ -593,13 +689,14 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       },
       funnelAndProjects: {
         title: "Recruiter Funnel & Top Projects",
-        subtitle: "Tab-session conversion steps and top clicked project targets",
+        subtitle: "Step-by-step conversion funnel and top clicked case studies",
         funnelTab: "Recruiter Funnel",
         projectsTab: "Top Projects",
         seriesCount: "Tab Sessions",
         seriesClicks: "Clicks",
         colStep: "Funnel Step",
         colProject: "Target ID",
+        conversionLabel: "of sessions",
       },
     },
     semanticLayer: {
@@ -691,17 +788,53 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       lastUpdatedPrefix: "Snapshot",
       neverUpdated: "dữ liệu nền",
     },
-    architecture: {
-      sectionTitle: "Kiến trúc Pipeline & SQL Một Nguồn Chân Lý",
+    modeToggle: {
+      dataSourceLabel: "Nguồn dữ liệu",
+      sampleOption: "Số liệu Mẫu (30 ngày)",
+      liveOption: "Telemetry Thật",
+      sampleBanner:
+        "Đang hiển thị bộ dữ liệu mẫu 30 ngày để thể hiện trọn vẹn biểu đồ & insight phân tích khi lượng truy cập thật còn ít.",
+      liveRichBanner:
+        "Đang hiển thị dữ liệu thật từ Supabase (cache CDN <=30s cận thời gian thực).",
+      switchToLive: "Xem Telemetry Thật",
+      switchToSample: "Xem Bộ Mẫu 30 ngày",
+      viewTabs: {
+        executive: "Dashboard Tổng quan",
+        engineering: "Kỹ thuật & SQL Chi tiết",
+      },
+      inspectFullSpecsCta: "Mở Đặc tả SQL đầy đủ, Data Quality & Định nghĩa Chỉ số",
+      backToExecutiveCta: "Quay lại Dashboard Tổng quan",
+      specsSummaryPill: "33/33 bài test dbt Core ĐẠT · 0 PII · Khóa RLS",
+    },
+    insights: {
+      sectionTitle: "Insight Trọng tâm (Analyst Takeaways)",
       sectionSubtitle:
-        "Bấm vào từng nút để xem đúng file SQL / dbt model đang chạy từ repo cùng dòng mẫu ẩn danh, hoặc bấm gửi sự kiện thử chạy xuyên suốt.",
+        "Các nhận định hành động được tổng hợp tự động từ tập dữ liệu đang chọn.",
+      topChannelTitle: "Kênh Thu hút Chủ lực",
+      topChannelShareSuffix: "tổng số phiên",
+      topChannelFallback: "Chờ thêm dữ liệu nguồn truy cập để phân tích tỷ trọng.",
+      peakWindowTitle: "Khung giờ Vàng (UTC+7)",
+      peakWindowEventsSuffix: "sự kiện ghi nhận",
+      peakWindowFallback: "Chờ thêm sự kiện theo giờ để xác định khung giờ cao điểm.",
+      conversionTitle: "Phễu Chuyển đổi & Dự án Nổi bật",
+      conversionTopProjectPrefix: "Được xem nhiều nhất",
+      conversionFallback: "Thử bấm vào dự án hoặc gửi event thử để tính tỷ lệ phễu.",
+    },
+    architecture: {
+      sectionTitle: "Luồng Pipeline Chuyển động & SQL Theo Tầng",
+      sectionSubtitle:
+        "Theo dõi hạt dữ liệu chạy từ Browser đến Gold Mart, hoặc bấm trực tiếp vào từng tầng để mở modal xem SQL ngắn và dòng mẫu.",
       sendTestEvent: "Gửi một event thử",
       sendingTestEvent: "Đang gửi event...",
-      testEventSentOk: "Event đã được ghi nhận (202) và cập nhật số liệu.",
+      testEventSentOk: "Event đã được ghi nhận (202) và cập nhật số liệu thật.",
       testEventDeduplicated: "Event được chống trùng (202) qua khóa chính event_id.",
       testEventFailed:
         "Không thể kết nối Supabase; sự kiện đã được ghi nhận tại biên lai phiên.",
-      hintClickNode: "Chọn từng nút để xem SQL đồng bộ từ repo & dữ liệu mẫu",
+      hintClickNode: "Bấm vào bất kỳ tầng nào phía trên để mở modal xem SQL & dòng mẫu",
+      pauseFlow: "Tạm dừng luồng",
+      playFlow: "Chạy luồng",
+      prevStage: "Tầng trước",
+      nextStage: "Tầng sau",
       inspectorTitle: "Trình kiểm tra Node",
       closeInspector: "Đóng trình kiểm tra",
       sqlHeading: "Logic Biến đổi / Hợp đồng Dữ liệu",
@@ -713,7 +846,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         browser: {
           title: "Browser",
           subtitle: "Client Tracker",
-          badge: "sendBeacon",
+          badge: "beacon",
           description:
             "Tạo UUID v4 event_id & session_id theo tab trong sessionStorage (không cookie), tự gắn is_internal khi bật ?internal=1 và gửi telemetry không chặn UI.",
           sqlTitle: "Cấu trúc Payload Client (web/src/lib/tracker.ts)",
@@ -731,7 +864,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         api: {
           title: "/api/events",
           subtitle: "Zod + Rate Limit Nội bộ",
-          badge: "server UTC",
+          badge: "UTC API",
           description:
             "Kiểm tra giới hạn 8 KB bằng Zod, rate limit theo từng instance (40 req/10s — đánh đổi Serverless), băm IP SHA-256 + salt, lọc bot và đo độ trễ RPC thật.",
           sqlTitle: "Server Enrichment & RPC (sql/supabase/03_mart.sql)",
@@ -740,7 +873,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         raw: {
           title: "raw.web_events",
           subtitle: "Bronze Append-Only",
-          badge: "PK event_id + RLS",
+          badge: "Bronze RLS",
           description:
             "Bảng Bronze bảo vệ bởi RLS, chống trùng trực tiếp bằng PK UUID và đếm số lần retry được hấp thụ. Role anon bị chặn hoàn toàn.",
           sqlTitle: "Bronze DDL & RLS (sql/supabase/01_raw.sql)",
@@ -749,7 +882,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         stg: {
           title: "stg.vw_web_events_clean",
           subtitle: "Silver (dbt View)",
-          badge: "UTC+7 + không PII",
+          badge: "Silver dbt",
           description:
             "Quản lý bởi dbt Core. Tận dụng PK tầng raw (bỏ DISTINCT ON thừa), lọc bot, test tải và traffic chủ web (?internal=1), quy đổi giờ sang Asia/Ho_Chi_Minh.",
           sqlTitle: "dbt Silver Model (dbt/models/staging/stg_web_events_clean.sql)",
@@ -758,7 +891,7 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         mart: {
           title: "mart.vw_fact_sessions / agg_daily_kpi",
           subtitle: "Gold (dbt Views + Batch)",
-          badge: "views + batch ngày",
+          badge: "Gold Mart",
           description:
             "Kết hợp view phiên cận thời gian thực (tách is_single_event để tính bounce rate & median engaged) với bảng vật lý mart.agg_daily_kpi chạy incremental mỗi ngày qua dbt.",
           sqlTitle: "dbt Gold Session Model (dbt/models/marts/mart_fact_sessions.sql)",
@@ -933,6 +1066,10 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       latencyLabel: "Độ trễ Ingest RPC đo thật",
       latencyAwaiting: "chờ mẫu đo live",
       retriesLabel: "Retry trùng lặp đã hấp thụ",
+      viewsPerSessionPrefix: "TB",
+      ctrPrefix: "CTR",
+      cvConvPrefix: "Tải CV",
+      outboundSuffix: "liên hệ ngoài",
       totalCleanEvents: {
         label: "Sự kiện Sạch",
         hint: "Sự kiện người dùng thật, không tính nội bộ",
@@ -977,11 +1114,20 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
         colDate: "Ngày (UTC+7)",
       },
       trafficSources: {
-        title: "Nguồn Truy cập",
-        subtitle: "Chuẩn hóa từ referrer ở tầng Silver",
+        title: "Donut Nguồn Truy cập",
+        subtitle: "Tỷ trọng phân bổ nguồn chạm đầu tiên theo phiên",
         seriesEvents: "Sự kiện",
         seriesSessions: "Phiên theo tab",
         colSource: "Nguồn",
+        centerTotalLabel: "phiên",
+      },
+      hourlyActivity: {
+        title: "Phân bổ Hoạt động theo Giờ (UTC+7)",
+        subtitle: "Biểu đồ cột 24 giờ — làm nổi bật 3 giờ cao điểm bằng màu vàng",
+        seriesEvents: "Sự kiện",
+        seriesSessions: "Phiên theo tab",
+        colHour: "Khung giờ (UTC+7)",
+        peakBadge: "Giờ cao điểm nổi bật",
       },
       deviceBreakdown: {
         title: "Phân bổ Thiết bị",
@@ -991,13 +1137,14 @@ export const analyticsCopy: Record<Language, AnalyticsDictionary> = {
       },
       funnelAndProjects: {
         title: "Phễu Nhà tuyển dụng & Dự án Nổi bật",
-        subtitle: "Tỷ lệ chuyển đổi theo phiên tab và các mục tiêu được bấm nhiều nhất",
+        subtitle: "Tỷ lệ chuyển đổi từng bước phễu và các dự án được bấm nhiều nhất",
         funnelTab: "Phễu Chuyển đổi",
         projectsTab: "Top Dự án",
         seriesCount: "Số phiên tab",
         seriesClicks: "Lượt click",
         colStep: "Bước phễu",
         colProject: "Target ID",
+        conversionLabel: "trên tổng phiên",
       },
     },
     semanticLayer: {

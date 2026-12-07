@@ -27,6 +27,21 @@ export interface HomeDictionary {
     daysAgo: string;
     readyLabel: string;
     architectureSpecs: string;
+    replayIntro: string;
+    orbitChips: {
+      starSchema: string;
+      dbtPass: string;
+      zeroPii: string;
+    };
+  };
+  intro: {
+    terminalTitle: string;
+    shellUser: string;
+    heading: string;
+    subtitle: string;
+    lines: [string, string, string, string];
+    enterButton: string;
+    skipHint: string;
   };
   aboutSpread: {
     eyebrow: string;
@@ -163,6 +178,26 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       daysAgo: "d ago",
       readyLabel: "ready",
       architectureSpecs: "Architecture specs",
+      replayIntro: "Replay intro",
+      orbitChips: {
+        starSchema: "STAR SCHEMA · BI",
+        dbtPass: "33/33 DBT PASS",
+        zeroPii: "0 PII · LIVE",
+      },
+    },
+    intro: {
+      terminalTitle: "Portfolio boot terminal",
+      shellUser: "tran_duc_duy@analytics-platform ~",
+      heading: "TRAN DUC DUY",
+      subtitle: "Data Analyst → Analytics Engineer · Live Telemetry Platform",
+      lines: [
+        "> init portfolio.tran_duc_duy --role=\"Data Analyst -> Analytics Engineer\"",
+        "> connect medallion.pipeline [bronze -> silver -> gold] ...... READY",
+        "> verify dbt_core_tests (33/33) · zero_pii_contract .......... PASS",
+        "> status: insights ready · press [ENTER] to explore",
+      ],
+      enterButton: "Enter Portfolio",
+      skipHint: "Press Enter or Esc to continue",
     },
     aboutSpread: {
       eyebrow: "Profile & Positioning",
@@ -327,6 +362,26 @@ export const homeCopy: Record<Language, HomeDictionary> = {
       daysAgo: "d trước",
       readyLabel: "sẵn sàng",
       architectureSpecs: "Đặc tả kiến trúc",
+      replayIntro: "Xem lại Intro",
+      orbitChips: {
+        starSchema: "STAR SCHEMA · BI",
+        dbtPass: "33/33 DBT PASS",
+        zeroPii: "0 PII · LIVE",
+      },
+    },
+    intro: {
+      terminalTitle: "Màn hình khởi động Portfolio",
+      shellUser: "tran_duc_duy@analytics-platform ~",
+      heading: "TRAN DUC DUY",
+      subtitle: "Data Analyst → Analytics Engineer · Nền tảng Telemetry Thực tế",
+      lines: [
+        "> init portfolio.tran_duc_duy --role=\"Data Analyst -> Analytics Engineer\"",
+        "> connect medallion.pipeline [bronze -> silver -> gold] ...... SẴN SÀNG",
+        "> verify dbt_core_tests (33/33) · zero_pii_contract .......... ĐẠT",
+        "> status: dữ liệu sẵn sàng · nhấn [ENTER] để khám phá",
+      ],
+      enterButton: "Bước vào",
+      skipHint: "Nhấn Enter hoặc Esc để vào trang",
     },
     aboutSpread: {
       eyebrow: "Hồ sơ & Định vị",
