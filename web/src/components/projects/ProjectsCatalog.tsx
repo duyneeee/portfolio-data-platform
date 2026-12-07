@@ -36,7 +36,7 @@ export function ProjectsCatalog() {
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <header className="max-w-3xl space-y-4">
         <p className="mono-label text-[var(--primary)]">{copy.eyebrow}</p>
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-5xl">
+        <h1 className="font-display text-4xl font-black uppercase tracking-tight text-[var(--text)] sm:text-6xl">
           {copy.heading}
         </h1>
         <p className="text-base leading-relaxed text-[var(--text-mute)]">
@@ -68,7 +68,7 @@ export function ProjectsCatalog() {
               onClick={() => setFilter(btn.key)}
               className={`inline-flex min-h-11 items-center rounded-full border px-4 font-mono text-xs font-semibold transition-colors ${
                 active
-                  ? "border-[var(--primary)] bg-[var(--surface-2)] text-[var(--primary)]"
+                  ? "border-[#061642] bg-[#289DF8] text-white shadow-sm"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-mute)] hover:border-[var(--primary)] hover:text-[var(--text)]"
               }`}
             >

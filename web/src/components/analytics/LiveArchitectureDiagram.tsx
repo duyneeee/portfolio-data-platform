@@ -193,7 +193,7 @@ export function LiveArchitectureDiagram({
             />
             <h2
               id="live-architecture-heading"
-              className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+              className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
             >
               {copy.sectionTitle}
             </h2>
@@ -423,7 +423,7 @@ export function LiveArchitectureDiagram({
               <p className="font-mono text-xs font-semibold text-[var(--text)]">
                 {selectedNodeCopy.sqlTitle}
               </p>
-              <pre className="max-h-56 overflow-x-auto overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text)]">
+              <pre className="max-h-56 overflow-x-auto overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--code-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--code-text)]">
                 <code>{selectedNodeCopy.sql}</code>
               </pre>
             </div>

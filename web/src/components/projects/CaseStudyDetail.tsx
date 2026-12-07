@@ -120,7 +120,7 @@ export function CaseStudyDetail({ project }: CaseStudyDetailProps) {
           {pickLocalized(project.category, lang)}
         </p>
 
-        <h1 className="text-3xl font-bold leading-tight tracking-tight text-[var(--text)] sm:text-5xl">
+        <h1 className="font-display text-3xl font-black uppercase leading-tight tracking-tight text-[var(--text)] sm:text-5xl">
           {pickLocalized(project.title, lang)}
         </h1>
 
@@ -385,7 +385,7 @@ export function CaseStudyDetail({ project }: CaseStudyDetailProps) {
               </button>
             </div>
 
-            <pre className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 font-mono text-xs leading-relaxed text-[var(--text)]">
+            <pre className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--code-text)]">
               <code>{project.sqlPreview.code}</code>
             </pre>
           </div>

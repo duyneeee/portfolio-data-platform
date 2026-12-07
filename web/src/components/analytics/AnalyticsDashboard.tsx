@@ -199,7 +199,7 @@ export function AnalyticsDashboard() {
             )}
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
+          <h1 className="font-display text-4xl font-black uppercase tracking-tight text-[var(--text)] sm:text-5xl">
             {copy.title}
           </h1>
 

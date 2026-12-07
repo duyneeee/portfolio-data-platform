@@ -52,7 +52,7 @@ function CountUpValue({
   const shown = prefersReducedMotion ? target : animatedValue;
 
   return (
-    <span className="font-mono text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
+    <span className="font-display text-3xl font-black tracking-tight text-[var(--text)] sm:text-4xl">
       {shown.toLocaleString()}
       {suffix}
     </span>
@@ -187,7 +187,7 @@ export function KpiSummaryCards({ lang, data }: KpiSummaryCardsProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
           id="kpi-summary-heading"
-          className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+          className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
         >
           {copy.sectionTitle}
         </h2>
