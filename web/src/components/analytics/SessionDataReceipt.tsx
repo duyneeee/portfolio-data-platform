@@ -95,7 +95,7 @@ export function SessionDataReceipt({ lang }: SessionDataReceiptProps) {
             />
             <h2
               id="session-receipt-heading"
-              className="text-lg font-bold tracking-tight text-[var(--text)] sm:text-xl"
+              className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
             >
               {copy.title}
             </h2>

@@ -65,7 +65,7 @@ export function MedallionInspector({ lang, data }: MedallionInspectorProps) {
         <div className="min-w-0 space-y-1.5">
           <h2
             id="medallion-inspector-heading"
-            className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+            className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
           >
             {copy.sectionTitle}
           </h2>
@@ -97,7 +97,7 @@ export function MedallionInspector({ lang, data }: MedallionInspectorProps) {
                 }}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-mono text-xs font-semibold transition-colors ${
                   selected
-                    ? "bg-[var(--surface-2)] text-[var(--primary)] shadow-sm"
+                    ? "bg-[#289DF8] text-white shadow-sm"
                     : "text-[var(--text-mute)] hover:text-[var(--text)]"
                 }`}
               >
@@ -149,7 +149,7 @@ export function MedallionInspector({ lang, data }: MedallionInspectorProps) {
         </div>
 
         {/* SQL Snippet */}
-        <pre className="max-h-64 overflow-x-auto overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 font-mono text-xs leading-relaxed text-[var(--text)]">
+        <pre className="max-h-64 overflow-x-auto overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--code-text)]">
           <code>{currentTab.sql}</code>
         </pre>
 

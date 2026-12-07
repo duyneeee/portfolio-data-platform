@@ -43,63 +43,45 @@
 
 ---
 
-## 4. Design System & Visual Direction
+## 4. Design System & Visual Direction (Updated 2026-12-07 — Light-First ALTAVAL Editorial Poster)
 
 ### 4.1. Color Tokens (WCAG AA Verified)
 ```css
-:root[data-theme="dark"] {
-  --bg:           #081231;  /* Deep navy canvas */
-  --surface:      #0C1B48;  /* Brand navy surface/cards */
-  --surface-2:    #12275F;  /* Elevated surface */
-  --border:       rgba(98, 167, 234, 0.16);
-  --text:         #E8EEFF;  /* 15.9:1 on --bg */
-  --text-mute:    #9FB3D9;  /* 8.7:1 on --bg, 7.8:1 on --surface */
-  --primary:      #62A7EA;  /* 6.5:1 on navy: links, secondary text, charts */
-  --primary-fill: #62A7EA;
-  --accent:       #F2EA1E;  /* 13.1:1 on navy: high-signal accent ONLY (<5% area) */
-  --on-accent:    #0C1B48;  /* 13.1:1 on --accent */
-  --ok:           #34D399;
-  --bad:          #FB7185;
-  --chart-3:      #A5B4FC;
-  --chart-4:      #2DD4BF;
-}
-
+:root,
 :root[data-theme="light"] {
-  --bg:           #F5F8FD;
+  --sky:          #289DF8;  /* Vibrant Hero poster sky blue */
+  --sky-deep:     #0F73D1;  /* Accessible sky blue text/links on white */
+  --bg:           #FFFFFF;  /* Crisp editorial canvas with subtle topo lines */
   --surface:      #FFFFFF;
-  --surface-2:    #E9F1FB;
-  --border:       rgba(12, 27, 72, 0.12);
-  --text:         #0C1B48;  /* 15.6:1 on --bg */
-  --text-mute:    #4A5B85;  /* 6.3:1 on --bg */
-  --primary:      #1A5FA8;  /* 6.1:1 on white: text & links */
-  --primary-fill: #62A7EA;  /* Fills & chart series */
-  --accent:       #F2EA1E;  /* Highlighter swatch behind navy text ONLY (never text on white) */
-  --on-accent:    #0C1B48;
+  --surface-2:    #F0F6FC;  /* Pale blue tinted card surface */
+  --ink:          #061642;  /* Deep poster navy ink */
+  --text:         #061642;
+  --text-mute:    #3E527D;
+  --primary:      #0F73D1;
+  --primary-fill: #289DF8;
+  --accent:       #FFE800;  /* Electric yellow sticker / hero emphasis ONLY */
+  --on-accent:    #061642;
+  --code-bg:      #061642;  /* High-contrast navy code & receipt blocks */
+  --code-text:    #F0F6FC;
   --ok:           #059669;
-  --bad:          #E11D48;
-  --chart-3:      #6366F1;
-  --chart-4:      #0D9488;
+  --bad:          #DC2626;
 }
 ```
-- **Color Budget**: ~65% navy/neutral, ~30% blue (`#62A7EA` / `#1A5FA8`), **<5% yellow `#F2EA1E`** (tối đa 2–3 điểm vàng mỗi màn hình: chấm `LIVE` + KPI nổi bật nhất, 1 nút CTA chính duy nhất, vệt highlighter sau 1 từ trong headline, focus ring `2px` có offset).
-- **Theme Behavior**: Lần đầu theo `prefers-color-scheme`, fallback về `dark`; nút toggle lưu lựa chọn (`next-themes` với `attribute="data-theme"`). Light theme được thiết kế riêng theo token ở trên, không đảo màu cơ học.
-- **Chart Series**: Hai series chính là xanh dương và vàng (ở light mode dùng viền/màu đủ tương phản), phân biệt rõ với người mù màu đỏ-lục; mọi biểu đồ đều có bảng dữ liệu thay thế hỗ trợ screen reader.
+- **Theme Behavior**: Light-First (`defaultTheme="light"`, `enableSystem={false}`); Dark Studio theme remains selectable via the slide-over Navigation Drawer and Command Palette (`⌘K`).
+- **Chart Series**: Strictly high-contrast Sky Blue (`#0F73D1`), Deep Navy (`#061642`), Emerald (`#059669`), Indigo (`#4F46E5`) — never yellow strokes/text on white backgrounds.
 
 ### 4.2. Typography (`next/font/google`)
-- **Display / Headings**: `Bricolage Grotesque` — Hero `clamp(2.75rem, 7vw, 6rem)`, H2 `2.25rem`.
+- **Display / Poster Headlines**: `Barlow Condensed` (weights `600/700/800/900`, `latin` + `vietnamese`) — monumental `TRAN DUC DUY` hero lockup & section headers.
+- **UI Subheadings**: `Bricolage Grotesque` — H3/H4 cards.
 - **Body**: `Inter` — `1rem / 1.65`.
-- **Technical / Data / SQL**: `JetBrains Mono` — mono labels `0.8125rem` uppercase tracking nhẹ.
-- **Editorial Accent (1 word in Hero)**: `Instrument Serif` italic (`Data Analyst → *Analytics* Engineer`).
+- **Technical / Data / SQL**: `JetBrains Mono` — `0.78rem` mono labels & code terminals.
 
-### 4.3. Signature Interactions & Visual Details
-1. **Blueprint Grid Canvas**: Lưới chấm/ô mờ `4–6%` opacity trên nền navy.
-2. **Hero Highlighter Swipe**: Vệt màu vàng `#F2EA1E` quét sau 1 từ khóa chính khi tải trang (`600ms`, tôn trọng `prefers-reduced-motion`).
-3. **Floating Pill Navbar**: Chứa navigation links, EN/VI toggle, Dark/Light toggle, `⌘K` trigger, và **Live Pipeline Status Chip** (`● pipeline healthy · last event Xs ago`) lấy dữ liệu thật từ `/api/analytics`.
-4. **Bento Grid**: Bo góc `20–24px`, viền xanh mờ `var(--border)` cho Projects & Stack Map.
-5. **Project Card SQL Flip/Reveal**: Hover (hoặc keyboard focus/toggle) trên project card mở xem trước đoạn SQL/data model chính của dự án.
-6. **Command Palette (`cmdk`)**: Mở bằng `⌘K` / `Ctrl+K` hoặc phím `/` (khi không focus input) để nhảy nhanh tới Home, Projects, Live Analytics, Download CV, Contact, đổi ngôn ngữ EN/VI, đổi theme Dark/Light.
-7. **Stack Map (NO skill % bars)**: Nhóm công cụ theo 3 tầng kiến trúc `Ingest → Transform → Serve`, mỗi công cụ kèm 1 dòng bằng chứng cụ thể.
-8. **KPI Count-Up + Sparklines**: Con số count-up mượt (tĩnh khi `prefers-reduced-motion`) kèm mini sparkline.
+### 4.3. Signature Interactions & Personal Assets
+1. **ALTAVAL Hero Poster & Portrait Cutout**: `web/public/images/portrait-cutout.png` layered in front of monumental 2-color `TRAN DUC DUY` lettering over a sweeping white SVG wave, with subtle Framer Motion scroll parallax and an oversized circular `#FFE800` CTA sticker.
+2. **3-Column About Spread with X-Ray Blueprint Spotlight**: `web/public/images/portrait-about.png` framed in an editorial spread with a cursor-following Medallion telemetry spotlight ring.
+3. **Interactive 3D Folders**: Hovering each folder fans out mini preview cards linking to `/projects`, `/dbt-docs/index.html`, and `/analytics`.
+4. **Oversized Marquee & Tabbed Workbench**: Switch smoothly between Case Studies (inline SQL preview), Architecture Stack, and Live Telemetry Snapshot.
+5. **Command Palette (`cmdk`) & Slide-over Drawer**: Holds Dark/Light theme toggle, single-source Live Pipeline Status chip, EN/VI toggle, `⌘K`, and `Owner/Internal Mode`.
 
 ---
 

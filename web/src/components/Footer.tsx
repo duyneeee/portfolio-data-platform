@@ -32,19 +32,22 @@ export function Footer() {
   };
 
   return (
-    <footer className="mt-20 border-t border-[var(--border)] bg-[var(--surface)]/75">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
+    <footer className="mt-16 border-t border-white/15 bg-[#061642] text-white">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pb-10 pt-12 sm:px-6">
         <div className="grid gap-8 md:grid-cols-3">
-          <div className="space-y-3 md:col-span-2">
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+          <div className="space-y-4 md:col-span-2">
+            <p className="font-display text-3xl font-black uppercase tracking-tight text-white sm:text-4xl">
+              <span className="text-[#FFE800]">TRAN DUC</span> DUY
+            </p>
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#7CC4FF]">
               {copy.footer.roleLine}
             </p>
-            <p className="max-w-2xl text-sm text-[var(--text-mute)]">
+            <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
               {copy.footer.telemetryNote}
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-[11px] text-[var(--text-mute)]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/8 px-3.5 py-1.5 font-mono text-[11px] text-slate-200">
               <ShieldCheck
-                className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]"
+                className="h-3.5 w-3.5 shrink-0 text-[#34D399]"
                 aria-hidden="true"
               />
               <span>{copy.footer.privacyBadge}</span>
@@ -53,14 +56,14 @@ export function Footer() {
 
           <div className="grid grid-cols-2 gap-6 text-sm">
             <div className="space-y-2">
-              <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-mute)]">
+              <p className="font-mono text-xs uppercase tracking-wider text-[#7CC4FF]">
                 {copy.footer.navigationTitle}
               </p>
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 <li>
                   <Link
                     href="/"
-                    className="inline-flex min-h-11 items-center text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     {copy.nav.home}
                   </Link>
@@ -68,7 +71,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/projects"
-                    className="inline-flex min-h-11 items-center text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     {copy.nav.projects}
                   </Link>
@@ -76,7 +79,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/analytics"
-                    className="inline-flex min-h-11 items-center text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     {copy.nav.analytics}
                   </Link>
@@ -86,7 +89,7 @@ export function Footer() {
                     href={PROFILE.cvPath}
                     download="Tran-Duc-Duy-CV.pdf"
                     onClick={handleCv}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{copy.nav.downloadCv}</span>
@@ -96,10 +99,10 @@ export function Footer() {
             </div>
 
             <div className="space-y-2">
-              <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-mute)]">
+              <p className="font-mono text-xs uppercase tracking-wider text-[#7CC4FF]">
                 {copy.footer.connectTitle}
               </p>
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 <li>
                   <button
                     type="button"
@@ -107,7 +110,7 @@ export function Footer() {
                       handleOutbound("email");
                       window.location.href = `mailto:${PROFILE.emailUser}@${PROFILE.emailDomain}`;
                     }}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Email</span>
@@ -119,7 +122,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => handleOutbound("github")}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>GitHub</span>
@@ -131,7 +134,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => handleOutbound("linkedin")}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text)] hover:text-[var(--primary)]"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-slate-200 transition-colors hover:text-[#FFE800]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>LinkedIn</span>
@@ -142,11 +145,11 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-mute)]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-slate-300">
           <p>{copy.footer.copyright}</p>
           <a
             href="#top"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 font-mono text-xs text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 px-4 font-mono text-xs font-semibold text-white transition-colors hover:border-[#FFE800] hover:bg-[#FFE800] hover:text-[#061642]"
           >
             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{copy.footer.backToTop}</span>

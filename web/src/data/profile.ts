@@ -51,8 +51,8 @@ export const STACK_MAP: StackLayer[] = [
   {
     id: "ingest",
     title: {
-      en: "01 // Ingest & Contracts",
-      vi: "01 // Thu thập & Data Contract",
+      en: "Ingest & Contracts",
+      vi: "Thu thập & Data Contract",
     },
     subtitle: {
       en: "Validated event capture, rate-limiting & idempotent landing",
@@ -86,8 +86,8 @@ export const STACK_MAP: StackLayer[] = [
   {
     id: "transform",
     title: {
-      en: "02 // Transform & Model",
-      vi: "02 // Biến đổi & Mô hình hóa",
+      en: "Transform & Model",
+      vi: "Biến đổi & Mô hình hóa",
     },
     subtitle: {
       en: "Medallion layers, Star Schema & automated data quality",
@@ -132,8 +132,8 @@ export const STACK_MAP: StackLayer[] = [
   {
     id: "serve",
     title: {
-      en: "03 // Serve & BI Semantics",
-      vi: "03 // Phục vụ & Ngữ nghĩa BI",
+      en: "Serve & BI Semantics",
+      vi: "Phục vụ & Ngữ nghĩa BI",
     },
     subtitle: {
       en: "Semantic KPIs, governed dashboards & zero-PII APIs",

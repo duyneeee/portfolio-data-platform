@@ -72,7 +72,7 @@ export function ProjectCard({
         setIsHovered(false);
         setRevealMode((prev) => (prev === "closed" ? "auto" : prev));
       }}
-      className={`bento-card group flex min-w-0 flex-col justify-between gap-5 p-6 transition-colors hover:border-[var(--primary)] ${
+      className={`bento-card editorial-card-hover group flex min-w-0 flex-col justify-between gap-5 p-6 ${
         featuredSpan ? "lg:col-span-2" : ""
       }`}
     >
@@ -113,7 +113,7 @@ export function ProjectCard({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-xl font-bold leading-snug text-[var(--text)] sm:text-2xl">
+          <h3 className="font-display text-2xl font-black uppercase leading-tight tracking-tight text-[var(--text)] sm:text-3xl">
             <Link
               href={`/projects/${project.slug}`}
               onClick={handleProjectClick}
@@ -122,7 +122,7 @@ export function ProjectCard({
               {pickLocalized(project.title, lang)}
             </Link>
           </h3>
-          <p className="font-mono text-xs text-[var(--primary)]">
+          <p className="font-mono text-xs font-semibold text-[var(--primary)]">
             {pickLocalized(project.subtitle, lang)}
           </p>
         </div>
@@ -143,7 +143,7 @@ export function ProjectCard({
                 </span>
               </div>
 
-              <pre className="max-h-56 overflow-x-auto overflow-y-auto rounded-lg bg-[var(--surface)] p-3 font-mono text-xs leading-relaxed text-[var(--text)]">
+              <pre className="max-h-56 overflow-x-auto overflow-y-auto rounded-xl bg-[var(--code-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--code-text)]">
                 <code>{project.sqlPreview.code}</code>
               </pre>
 
@@ -221,7 +221,7 @@ export function ProjectCard({
           <Link
             href={`/projects/${project.slug}`}
             onClick={handleProjectClick}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-4 text-xs font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--on-accent)]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#289DF8] px-4 text-xs font-bold text-white transition-colors hover:bg-[#0F73D1]"
           >
             <span>{labels.readCaseStudy}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

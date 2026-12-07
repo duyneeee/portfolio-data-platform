@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { HeroSection } from "@/components/home/HeroSection";
-import { EvidenceStrip } from "@/components/home/EvidenceStrip";
-import { FeaturedProjectsBento } from "@/components/home/FeaturedProjectsBento";
-import { StackMapSection } from "@/components/home/StackMapSection";
-import { TimelineAboutSection } from "@/components/home/TimelineAboutSection";
+import { AboutSpreadSection } from "@/components/home/AboutSpreadSection";
+import { TimelineSection } from "@/components/home/TimelineSection";
+import { InteractiveFoldersSection } from "@/components/home/InteractiveFoldersSection";
+import { PortfolioShowcaseSection } from "@/components/home/PortfolioShowcaseSection";
 import { ContactSection } from "@/components/home/ContactSection";
 import type { AnalyticsResponse } from "@/types/telemetry";
 
@@ -54,10 +54,10 @@ export function HomeClient() {
   return (
     <div>
       <HeroSection analytics={analytics} loaded={loaded} />
-      <EvidenceStrip analytics={analytics} loaded={loaded} />
-      <FeaturedProjectsBento />
-      <StackMapSection />
-      <TimelineAboutSection />
+      <AboutSpreadSection />
+      <TimelineSection />
+      <InteractiveFoldersSection analytics={analytics} loaded={loaded} />
+      <PortfolioShowcaseSection analytics={analytics} loaded={loaded} />
       <ContactSection />
     </div>
   );

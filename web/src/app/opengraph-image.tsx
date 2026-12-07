@@ -17,12 +17,11 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "56px 64px",
-          backgroundColor: "#081231",
+          padding: "52px 64px",
+          backgroundColor: "#289DF8",
           backgroundImage:
-            "radial-gradient(circle at 1px 1px, rgba(98,167,234,0.16) 1px, transparent 0)",
-          backgroundSize: "28px 28px",
-          color: "#E8EEFF",
+            "linear-gradient(125deg, #289DF8 0%, #289DF8 56%, #FFFFFF 56%, #FFFFFF 100%)",
+          color: "#061642",
           fontFamily: "sans-serif",
         }}
       >
@@ -38,24 +37,17 @@ export default function OpenGraphImage() {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
+              gap: "10px",
               padding: "10px 20px",
               borderRadius: "999px",
-              border: "1px solid rgba(98,167,234,0.35)",
-              backgroundColor: "#0C1B48",
-              fontSize: 22,
-              color: "#62A7EA",
+              border: "2px solid #061642",
+              backgroundColor: "#FFFFFF",
+              fontSize: 20,
+              fontWeight: 700,
+              color: "#061642",
             }}
           >
-            <span
-              style={{
-                width: "12px",
-                height: "12px",
-                borderRadius: "999px",
-                backgroundColor: "#F2EA1E",
-              }}
-            />
-            <span>TDD // DA → AE</span>
+            <span>DATA ANALYST → ANALYTICS ENGINEER</span>
           </div>
 
           <div
@@ -65,53 +57,46 @@ export default function OpenGraphImage() {
               gap: "10px",
               padding: "10px 20px",
               borderRadius: "999px",
-              border: "1px solid rgba(52,211,153,0.45)",
-              backgroundColor: "#0C1B48",
+              border: "2px solid #061642",
+              backgroundColor: "#FFE800",
               fontSize: 20,
-              color: "#34D399",
+              fontWeight: 800,
+              color: "#061642",
             }}
           >
-            <span>● LIVE /analytics · dbt Core</span>
+            <span>● LIVE /analytics · 33 dbt Tests</span>
           </div>
         </div>
 
-        {/* Main headline */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ fontSize: 28, color: "#9FB3D9" }}>
-            Tran Duc Duy · Ho Chi Minh City, Vietnam
+        {/* Monumental Poster Name */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              gap: "24px",
+              fontSize: 112,
+              fontWeight: 900,
+              letterSpacing: "-0.03em",
+              lineHeight: 0.92,
+            }}
+          >
+            <span style={{ color: "#FFE800" }}>TRAN DUC</span>
+            <span style={{ color: "#061642" }}>DUY</span>
           </div>
 
           <div
             style={{
               display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: "18px",
-              fontSize: 64,
-              fontWeight: 800,
-              lineHeight: 1.1,
-            }}
-          >
-            <span>Data Analyst →</span>
-            <span
-              style={{
-                padding: "6px 22px",
-                borderRadius: "14px",
-                backgroundColor: "#F2EA1E",
-                color: "#0C1B48",
-              }}
-            >
-              Analytics
-            </span>
-            <span>Engineer</span>
-          </div>
-
-          <div
-            style={{
-              fontSize: 28,
-              color: "#9FB3D9",
-              maxWidth: "980px",
-              lineHeight: 1.4,
+              padding: "16px 24px",
+              borderRadius: "18px",
+              border: "2px solid #061642",
+              backgroundColor: "rgba(255,255,255,0.94)",
+              fontSize: 26,
+              fontWeight: 600,
+              color: "#061642",
+              maxWidth: "880px",
+              lineHeight: 1.35,
             }}
           >
             Medallion SQL pipelines, 33 automated dbt Core tests, Star Schema BI
@@ -119,22 +104,23 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        {/* Bottom pipeline pills */}
+        {/* Bottom pipeline strip */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid rgba(98,167,234,0.22)",
-            paddingTop: "24px",
-            fontSize: 22,
-            color: "#62A7EA",
+            padding: "16px 24px",
+            borderRadius: "16px",
+            backgroundColor: "#061642",
+            fontSize: 20,
+            color: "#FFFFFF",
           }}
         >
-          <span>POST /api/events → raw → stg (dbt) → mart</span>
-          <span style={{ color: "#E8EEFF" }}>
-            portfolio-data-platform-theta.vercel.app
+          <span style={{ color: "#FFE800", fontWeight: 700 }}>
+            POST /api/events → raw → stg (dbt) → mart
           </span>
+          <span>portfolio-data-platform-theta.vercel.app</span>
         </div>
       </div>
     ),

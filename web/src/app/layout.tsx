@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
+  Barlow_Condensed,
   Bricolage_Grotesque,
-  Instrument_Serif,
   Inter,
   JetBrains_Mono,
 } from "next/font/google";
@@ -13,6 +13,13 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { Footer } from "@/components/Footer";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import "./globals.css";
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin", "vietnamese"],
+  weight: ["600", "700", "800", "900"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
@@ -29,14 +36,6 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin", "vietnamese"],
   variable: "--font-mono",
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: "italic",
-  variable: "--font-editorial",
   display: "swap",
 });
 
@@ -72,11 +71,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable}`}
+      className={`${barlowCondensed.variable} ${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body id="top" className="blueprint-grid min-h-screen antialiased">
+      <body id="top" className="topo-bg min-h-screen antialiased">
         <ThemeProvider>
           <I18nProvider>
             <PageViewTracker />

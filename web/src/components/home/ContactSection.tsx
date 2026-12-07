@@ -65,12 +65,14 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="mx-auto w-full max-w-6xl px-4 pb-6 pt-10 sm:px-6"
+      className="mx-auto w-full max-w-6xl px-4 pb-8 pt-14 sm:px-6"
     >
-      <div className="bento-card p-6 sm:p-8 lg:p-10">
+      <div className="rounded-3xl border-2 border-[var(--ink)] bg-[var(--surface)] p-6 shadow-[8px_8px_0_var(--ink)] sm:p-8 lg:p-10 dark:border-[#38A7FF]/45 dark:shadow-[8px_8px_0_#289DF8]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="mono-label text-[var(--primary)]">{copy.eyebrow}</p>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs text-[var(--ok)]">
+          <p className="mono-label font-semibold text-[var(--primary)]">
+            {copy.eyebrow}
+          </p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--ok)]/35 bg-[var(--ok)]/10 px-3.5 py-1 font-mono text-xs font-semibold text-[var(--ok)]">
             <span className="h-2 w-2 rounded-full bg-[var(--ok)]" />
             {copy.availabilityBadge}
           </span>
@@ -79,7 +81,7 @@ export function ContactSection() {
         <div className="mt-4 max-w-3xl space-y-2">
           <h2
             id="contact-heading"
-            className="text-2xl font-bold text-[var(--text)] sm:text-4xl"
+            className="font-display text-3xl font-black uppercase tracking-tight text-[var(--text)] sm:text-5xl"
           >
             {copy.heading}
           </h2>
@@ -88,14 +90,15 @@ export function ContactSection() {
           </p>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Email Card */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
                   {copy.emailLabel}
                 </p>
-                <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
+                <p className="mt-0.5 truncate text-sm font-bold text-[var(--text)]">
                   {resolvedEmail}
                 </p>
               </div>
@@ -106,7 +109,7 @@ export function ContactSection() {
               <button
                 type="button"
                 onClick={handleEmailOpen}
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--primary)] transition-colors hover:border-[var(--primary)]"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#289DF8] px-3 font-mono text-xs font-bold text-white transition-colors hover:bg-[#0F73D1]"
               >
                 {copy.emailAction}
               </button>
@@ -114,7 +117,7 @@ export function ContactSection() {
                 type="button"
                 onClick={() => void handleCopyEmail()}
                 aria-label={`${copy.emailCopyAction} ${copy.emailLabel}`}
-                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
               >
                 {copiedEmail ? (
                   <Check className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden="true" />
@@ -126,21 +129,22 @@ export function ContactSection() {
             </div>
           </div>
 
+          {/* LinkedIn */}
           <a
             href={PROFILE.linkedin}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => handleOutbound("linkedin")}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4 transition-colors hover:border-[var(--primary)]"
+            className="editorial-card-hover flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-4 transition-all"
           >
             <div className="min-w-0">
               <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
                 {copy.linkedinLabel}
               </p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
+              <p className="mt-0.5 truncate text-sm font-bold text-[var(--text)]">
                 /in/duy-the-data-analyst
               </p>
-              <p className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-[var(--primary)]">
+              <p className="mt-1 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--primary)]">
                 <span>{copy.linkedinAction}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </p>
@@ -155,21 +159,22 @@ export function ContactSection() {
             </svg>
           </a>
 
+          {/* GitHub */}
           <a
             href={PROFILE.github}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => handleOutbound("github")}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4 transition-colors hover:border-[var(--primary)]"
+            className="editorial-card-hover flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-2)] p-4 transition-all"
           >
             <div className="min-w-0">
               <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
                 {copy.githubLabel}
               </p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
+              <p className="mt-0.5 truncate text-sm font-bold text-[var(--text)]">
                 @duyneeee
               </p>
-              <p className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-[var(--primary)]">
+              <p className="mt-1 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--primary)]">
                 <span>{copy.githubAction}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </p>
@@ -184,24 +189,25 @@ export function ContactSection() {
             </svg>
           </a>
 
+          {/* Primary Yellow CV Card */}
           <a
             href={PROFILE.cvPath}
             download="Tran-Duc-Duy-CV.pdf"
             onClick={handleCv}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-[var(--primary)] bg-[var(--surface)] p-4 transition-colors hover:bg-[var(--surface-2)]"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border-2 border-[#061642] bg-[#FFE800] p-4 text-[#061642] shadow-[4px_4px_0_#061642] transition-transform hover:-translate-y-0.5"
           >
             <div className="min-w-0">
-              <p className="font-mono text-xs uppercase text-[var(--text-mute)]">
+              <p className="font-mono text-xs font-bold uppercase opacity-80">
                 {copy.cvLabel}
               </p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-[var(--text)]">
+              <p className="mt-0.5 truncate text-sm font-extrabold">
                 Tran-Duc-Duy-CV.pdf
               </p>
-              <p className="mt-1 font-mono text-xs font-semibold text-[var(--primary)]">
+              <p className="mt-1 font-mono text-xs font-bold underline">
                 {copy.cvAction}
               </p>
             </div>
-            <FileDown className="h-5 w-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+            <FileDown className="h-5 w-5 shrink-0" aria-hidden="true" />
           </a>
         </div>
       </div>
