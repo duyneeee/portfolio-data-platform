@@ -42,7 +42,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://portfolio-data-platform-theta.vercel.app"),
   title: {
-    default: "Tran Duc Duy | Data Analyst → Analytics Engineer",
+    default: "Tran Duc Duy Data Analyst",
     template: "%s | Tran Duc Duy",
   },
   description:
@@ -51,13 +51,13 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "Tran Duc Duy Portfolio",
-    title: "Tran Duc Duy | Data Analyst → Analytics Engineer",
+    title: "Tran Duc Duy Data Analyst",
     description:
       "Medallion SQL pipelines, dbt Core tests, Star Schema BI case studies, and near-real-time Zero-PII telemetry on /analytics.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tran Duc Duy | Data Analyst → Analytics Engineer",
+    title: "Tran Duc Duy Data Analyst",
     description:
       "Medallion SQL pipelines, dbt Core tests, Star Schema BI case studies, and live /analytics telemetry.",
   },
