@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { LandingIntroOverlay } from "@/components/home/LandingIntroOverlay";
 import { HeroSection } from "@/components/home/HeroSection";
 import { AboutSpreadSection } from "@/components/home/AboutSpreadSection";
 import { TimelineSection } from "@/components/home/TimelineSection";
@@ -12,6 +14,7 @@ import type { AnalyticsResponse } from "@/types/telemetry";
 export function HomeClient() {
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [replayNonce, setReplayNonce] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -53,12 +56,27 @@ export function HomeClient() {
 
   return (
     <div>
-      <HeroSection analytics={analytics} loaded={loaded} />
-      <AboutSpreadSection />
-      <TimelineSection />
-      <InteractiveFoldersSection analytics={analytics} loaded={loaded} />
-      <PortfolioShowcaseSection analytics={analytics} loaded={loaded} />
-      <ContactSection />
+      <LandingIntroOverlay replayNonce={replayNonce} />
+      <HeroSection
+        analytics={analytics}
+        loaded={loaded}
+        onReplayIntro={() => setReplayNonce((n) => n + 1)}
+      />
+      <ScrollReveal>
+        <AboutSpreadSection />
+      </ScrollReveal>
+      <ScrollReveal>
+        <TimelineSection />
+      </ScrollReveal>
+      <ScrollReveal>
+        <InteractiveFoldersSection analytics={analytics} loaded={loaded} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <PortfolioShowcaseSection analytics={analytics} loaded={loaded} />
+      </ScrollReveal>
+      <ScrollReveal>
+        <ContactSection />
+      </ScrollReveal>
     </div>
   );
 }

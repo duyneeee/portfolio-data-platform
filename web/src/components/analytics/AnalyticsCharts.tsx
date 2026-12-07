@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { BarChart3, Table2 } from "lucide-react";
 import {
   Area,
@@ -11,11 +11,14 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { deriveHourlyActivity } from "@/data/analytics-sample";
 import { analyticsCopy } from "@/i18n/analytics";
 import type { Language } from "@/i18n/I18nProvider";
 import type { AnalyticsResponse } from "@/types/telemetry";
@@ -36,6 +39,14 @@ const TOOLTIP_STYLE = {
   fontSize: "12px",
   fontFamily: "var(--font-mono), monospace",
 };
+
+const DONUT_COLORS = [
+  "var(--chart-1)",
+  "#289DF8",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-2)",
+];
 
 function ModeToggle({
   mode,
@@ -82,26 +93,37 @@ function ModeToggle({
 
 export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
   const copy = analyticsCopy[lang].charts;
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const [trendMode, setTrendMode] = useState<ViewMode>("chart");
   const [sourcesMode, setSourcesMode] = useState<ViewMode>("chart");
-  const [devicesMode, setDevicesMode] = useState<ViewMode>("chart");
+  const [hourlyMode, setHourlyMode] = useState<ViewMode>("chart");
   const [funnelMode, setFunnelMode] = useState<ViewMode>("chart");
   const [funnelTab, setFunnelTab] = useState<FunnelTab>("funnel");
 
   const trendData = data.daily_trend;
-  const sourcesData = data.traffic_sources;
-  const devicesData = data.device_breakdown;
+  const sourcesData = [...data.traffic_sources].sort(
+    (a, b) => b.sessions - a.sessions,
+  );
+  const hourlyData = deriveHourlyActivity(data);
   const funnelData = data.funnel;
   const projectsData = data.top_projects;
 
-  const deviceColors = [
-    "var(--chart-1)",
-    "var(--chart-2)",
-    "var(--chart-3)",
-    "var(--chart-4)",
-  ];
+  const totalSourceSessions = sourcesData.reduce(
+    (sum, item) => sum + item.sessions,
+    0,
+  );
+
+  // Identify top 3 peak activity hours (with non-zero activity) for editorial yellow emphasis
+  const topHourKeys = new Set(
+    [...hourlyData]
+      .filter((h) => h.events > 0)
+      .sort((a, b) => b.events - a.events)
+      .slice(0, 3)
+      .map((h) => h.hour),
+  );
+  const hasHourlySignal = topHourKeys.size > 0;
+  const maxFunnelCount = Math.max(funnelData[0]?.count ?? 0, 1);
 
   return (
     <section aria-labelledby="charts-section-heading" className="space-y-4">
@@ -116,7 +138,7 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        {/* 1. Daily Trend */}
+        {/* 1. Daily Trend Line / Area Chart */}
         <article className="bento-card min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -195,7 +217,7 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
                       dataKey="page_views"
                       name={copy.dailyTrend.seriesViews}
                       stroke="var(--primary-fill)"
-                      strokeWidth={2}
+                      strokeWidth={2.25}
                       fill="url(#viewsFill)"
                       isAnimationActive={!prefersReducedMotion}
                     />
@@ -265,7 +287,7 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
           </p>
         </article>
 
-        {/* 2. Traffic Sources */}
+        {/* 2. Traffic Sources Donut Chart */}
         <article className="bento-card min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -290,56 +312,81 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
                 {copy.emptyState}
               </div>
             ) : sourcesMode === "chart" ? (
-              <div className="h-64 w-full min-w-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={sourcesData}
-                    margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      stroke="var(--border)"
-                      strokeDasharray="3 3"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey="source"
-                      tick={{ fill: "var(--text-mute)", fontSize: 11 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fill: "var(--text-mute)", fontSize: 11 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      itemStyle={{ color: "var(--text)" }}
-                      labelStyle={{ color: "var(--text-mute)" }}
-                    />
-                    <Legend
-                      wrapperStyle={{ fontSize: "12px" }}
-                      formatter={(value) => (
-                        <span style={{ color: "var(--text)" }}>{value}</span>
-                      )}
-                    />
-                    <Bar
-                      dataKey="events"
-                      name={copy.trafficSources.seriesEvents}
-                      fill="var(--primary-fill)"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={!prefersReducedMotion}
-                    />
-                    <Bar
-                      dataKey="sessions"
-                      name={copy.trafficSources.seriesSessions}
-                      fill="var(--chart-2)"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={!prefersReducedMotion}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="grid items-center gap-4 sm:grid-cols-[1.15fr_1fr]">
+                <div className="relative h-56 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Tooltip
+                        contentStyle={TOOLTIP_STYLE}
+                        itemStyle={{ color: "var(--text)" }}
+                        labelStyle={{ color: "var(--text-mute)" }}
+                      />
+                      <Pie
+                        data={sourcesData}
+                        dataKey="sessions"
+                        nameKey="source"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius="56%"
+                        outerRadius="84%"
+                        paddingAngle={2.5}
+                        stroke="var(--surface)"
+                        strokeWidth={2}
+                        isAnimationActive={!prefersReducedMotion}
+                      >
+                        {sourcesData.map((entry, idx) => (
+                          <Cell
+                            key={entry.source}
+                            fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Center Readout */}
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="font-display text-3xl font-black leading-none text-[var(--text)]">
+                      {totalSourceSessions.toLocaleString()}
+                    </span>
+                    <span className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-mute)]">
+                      {copy.trafficSources.centerTotalLabel}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Direct % Breakdown Legend */}
+                <ul className="space-y-2">
+                  {sourcesData.map((item, idx) => {
+                    const pct =
+                      totalSourceSessions > 0
+                        ? Math.round(
+                            (item.sessions / totalSourceSessions) * 100,
+                          )
+                        : 0;
+                    const color = DONUT_COLORS[idx % DONUT_COLORS.length];
+                    return (
+                      <li
+                        key={item.source}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 px-3 py-2 font-mono text-xs"
+                      >
+                        <span className="flex min-w-0 items-center gap-2 font-semibold text-[var(--text)]">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: color }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate capitalize">
+                            {item.source}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-bold text-[var(--primary)]">
+                          {pct}% ({item.sessions})
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ) : (
               <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)]">
@@ -391,54 +438,51 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
           </p>
         </article>
 
-        {/* 3. Device Breakdown */}
+        {/* 3. Hourly Activity Bar Chart (UTC+7) */}
         <article className="bento-card min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <h3 className="text-base font-bold text-[var(--text)]">
-                {copy.deviceBreakdown.title}
+                {copy.hourlyActivity.title}
               </h3>
               <p className="text-xs text-[var(--text-mute)]">
-                {copy.deviceBreakdown.subtitle}
+                {copy.hourlyActivity.subtitle}
               </p>
             </div>
             <ModeToggle
-              mode={devicesMode}
-              onChange={setDevicesMode}
+              mode={hourlyMode}
+              onChange={setHourlyMode}
               chartLabel={copy.viewChart}
               tableLabel={copy.viewTable}
             />
           </div>
 
           <div className="mt-4">
-            {devicesData.length === 0 ? (
+            {!hasHourlySignal ? (
               <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/60 font-mono text-xs text-[var(--text-mute)]">
                 {copy.emptyState}
               </div>
-            ) : devicesMode === "chart" ? (
+            ) : hourlyMode === "chart" ? (
               <div className="h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={devicesData}
-                    layout="vertical"
-                    margin={{ top: 8, right: 16, left: 10, bottom: 0 }}
+                    data={hourlyData}
+                    margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
                   >
                     <CartesianGrid
                       stroke="var(--border)"
                       strokeDasharray="3 3"
-                      horizontal={false}
+                      vertical={false}
                     />
                     <XAxis
-                      type="number"
-                      allowDecimals={false}
+                      dataKey="hour"
+                      interval={2}
                       tick={{ fill: "var(--text-mute)", fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
-                      type="category"
-                      dataKey="device_type"
-                      width={76}
+                      allowDecimals={false}
                       tick={{ fill: "var(--text-mute)", fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
@@ -450,17 +494,21 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
                     />
                     <Bar
                       dataKey="events"
-                      name={copy.deviceBreakdown.seriesEvents}
-                      radius={[0, 6, 6, 0]}
+                      name={copy.hourlyActivity.seriesEvents}
+                      radius={[5, 5, 0, 0]}
                       isAnimationActive={!prefersReducedMotion}
                     >
-                      {devicesData.map((entry, idx) => (
-                        <Cell
-                          key={entry.device_type}
-                          fill={deviceColors[idx % deviceColors.length]}
-                          stroke="var(--border)"
-                        />
-                      ))}
+                      {hourlyData.map((entry) => {
+                        const isPeak = topHourKeys.has(entry.hour);
+                        return (
+                          <Cell
+                            key={entry.hour}
+                            fill={isPeak ? "#FFE800" : "var(--chart-1)"}
+                            stroke={isPeak ? "#061642" : "transparent"}
+                            strokeWidth={isPeak ? 1.5 : 0}
+                          />
+                        );
+                      })}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
@@ -471,24 +519,30 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
                   <thead className="bg-[var(--surface-2)] text-[var(--text-mute)]">
                     <tr className="border-b border-[var(--border)]">
                       <th className="px-3 py-2">
-                        {copy.deviceBreakdown.colDevice}
+                        {copy.hourlyActivity.colHour}
                       </th>
                       <th className="px-3 py-2">
-                        {copy.deviceBreakdown.seriesEvents}
+                        {copy.hourlyActivity.seriesEvents}
+                      </th>
+                      <th className="px-3 py-2">
+                        {copy.hourlyActivity.seriesSessions}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {devicesData.map((row) => (
+                    {hourlyData.map((row) => (
                       <tr
-                        key={row.device_type}
+                        key={row.hour}
                         className="border-b border-[var(--border)]/60 last:border-b-0"
                       >
                         <td className="px-3 py-2 text-[var(--primary)]">
-                          {row.device_type}
+                          {row.hour}
                         </td>
                         <td className="px-3 py-2 text-[var(--text)]">
                           {row.events}
+                        </td>
+                        <td className="px-3 py-2 text-[var(--text-mute)]">
+                          {row.sessions}
                         </td>
                       </tr>
                     ))}
@@ -499,17 +553,17 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
           </div>
 
           <p className="sr-only">
-            {copy.deviceBreakdown.title}:{" "}
-            {devicesData
+            {copy.hourlyActivity.title}:{" "}
+            {hourlyData
               .map(
-                (d) =>
-                  `${d.device_type}: ${d.events} ${copy.deviceBreakdown.seriesEvents}`,
+                (h) =>
+                  `${h.hour}: ${h.events} ${copy.hourlyActivity.seriesEvents}`,
               )
               .join("; ")}
           </p>
         </article>
 
-        {/* 4. Recruiter Funnel / Top Projects */}
+        {/* 4. Recruiter Conversion Funnel / Top Projects */}
         <article className="bento-card min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -558,49 +612,47 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
 
           <div className="mt-4">
             {funnelTab === "funnel" ? (
-              funnelData.length === 0 ? (
-                <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/60 font-mono text-xs text-[var(--text-mute)]">
+              funnelData.every((f) => f.count === 0) ? (
+                <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/60 font-mono text-xs text-[var(--text-mute)]">
                   {copy.emptyState}
                 </div>
               ) : funnelMode === "chart" ? (
-                <div className="h-56 w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={funnelData}
-                      margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
-                    >
-                      <CartesianGrid
-                        stroke="var(--border)"
-                        strokeDasharray="3 3"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="step"
-                        tick={{ fill: "var(--text-mute)", fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fill: "var(--text-mute)", fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      itemStyle={{ color: "var(--text)" }}
-                      labelStyle={{ color: "var(--text-mute)" }}
-                    />
-                      <Bar
-                        dataKey="count"
-                        name={copy.funnelAndProjects.seriesCount}
-                        fill="var(--primary-fill)"
-                        radius={[6, 6, 0, 0]}
-                        isAnimationActive={!prefersReducedMotion}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <ul className="space-y-3 py-1">
+                  {funnelData.map((step, idx) => {
+                    const widthPct = Math.max(
+                      8,
+                      Math.round((step.count / maxFunnelCount) * 100),
+                    );
+                    const totalPct = Math.round(
+                      (step.count / maxFunnelCount) * 100,
+                    );
+                    const barColor = DONUT_COLORS[idx % DONUT_COLORS.length];
+
+                    return (
+                      <li key={step.step} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 font-mono text-xs">
+                          <span className="font-semibold text-[var(--text)]">
+                            {idx + 1}. {step.step}
+                          </span>
+                          <span className="font-bold text-[var(--primary)]">
+                            {step.count.toLocaleString()} ({totalPct}%)
+                          </span>
+                        </div>
+                        <div className="h-7 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
+                          <div
+                            className="flex h-full items-center rounded-lg px-2.5 font-mono text-[11px] font-bold text-white transition-all duration-500"
+                            style={{
+                              width: `${widthPct}%`,
+                              backgroundColor: barColor,
+                            }}
+                          >
+                            {totalPct}%
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               ) : (
                 <div className="max-h-56 overflow-x-auto overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg)]">
                   <table className="w-full border-collapse text-left font-mono text-xs">
@@ -633,7 +685,7 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
                 </div>
               )
             ) : projectsData.length === 0 ? (
-              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/60 font-mono text-xs text-[var(--text-mute)]">
+              <div className="flex h-52 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/60 font-mono text-xs text-[var(--text-mute)]">
                 {copy.emptyState}
               </div>
             ) : funnelMode === "chart" ? (

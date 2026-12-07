@@ -1,17 +1,20 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   Activity,
   ArrowRight,
   Code2,
   EyeOff,
   GitFork,
+  Lightbulb,
 } from "lucide-react";
 import { useI18n, pickLocalized } from "@/i18n/I18nProvider";
 import { trackEvent } from "@/lib/tracker";
 import type { ProjectCaseStudy } from "@/types/project";
+import { ProjectVisualIllustration } from "@/components/projects/ProjectVisualIllustration";
 
 interface ProjectCardProps {
   project: ProjectCaseStudy;
@@ -37,21 +40,31 @@ export function ProjectCard({
   labels,
 }: ProjectCardProps) {
   const { lang } = useI18n();
-  const [revealMode, setRevealMode] = useState<"auto" | "open" | "closed">(
-    "auto",
-  );
-  const [isHovered, setIsHovered] = useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const [showSql, setShowSql] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
   const sqlRegionId = useId();
 
-  const showSql =
-    revealMode === "open" || (revealMode === "auto" && isHovered);
+  const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
+    const el = cardRef.current;
+    if (!el || prefersReducedMotion || event.pointerType !== "mouse") return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
 
-  const handleToggleSql = () => {
-    setRevealMode((prev) => {
-      if (prev === "open") return "closed";
-      if (prev === "closed") return "open";
-      return showSql ? "closed" : "open";
-    });
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    const tiltY = (px - 0.5) * 7; // max +-3.5deg
+    const tiltX = (0.5 - py) * 5; // max +-2.5deg
+
+    el.style.setProperty("--tilt-x", `${tiltX.toFixed(2)}deg`);
+    el.style.setProperty("--tilt-y", `${tiltY.toFixed(2)}deg`);
+  };
+
+  const handlePointerLeave = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.setProperty("--tilt-x", "0deg");
+    el.style.setProperty("--tilt-y", "0deg");
   };
 
   const handleProjectClick = () => {
@@ -67,12 +80,21 @@ export function ProjectCard({
 
   return (
     <article
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => {
-        setIsHovered(false);
-        setRevealMode((prev) => (prev === "closed" ? "auto" : prev));
-      }}
-      className={`bento-card editorial-card-hover group flex min-w-0 flex-col justify-between gap-5 p-6 ${
+      ref={cardRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={
+        prefersReducedMotion
+          ? undefined
+          : {
+              transform:
+                "perspective(950px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))",
+              transition:
+                "transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease",
+              willChange: "transform",
+            }
+      }
+      className={`bento-card group flex min-w-0 flex-col justify-between gap-5 p-6 hover:border-[var(--ink)] hover:shadow-[8px_8px_0_var(--ink)] dark:hover:border-[var(--sky)] dark:hover:shadow-[8px_8px_0_rgba(56,167,255,0.35)] ${
         featuredSpan ? "lg:col-span-2" : ""
       }`}
     >
@@ -98,7 +120,7 @@ export function ProjectCard({
 
           <button
             type="button"
-            onClick={handleToggleSql}
+            onClick={() => setShowSql((prev) => !prev)}
             aria-expanded={showSql}
             aria-controls={sqlRegionId}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
@@ -127,7 +149,10 @@ export function ProjectCard({
           </p>
         </div>
 
-        {/* Swap / Reveal body: Summary + Metrics OR SQL + Lineage Preview */}
+        {/* Dedicated SVG Illustration Panel (Sparkline / Star Schema / Funnel) */}
+        <ProjectVisualIllustration slug={project.slug} lang={lang} />
+
+        {/* Swap / Reveal body: Business Insight + Metrics OR On-Demand SQL + Lineage */}
         <div
           id={sqlRegionId}
           className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 p-4"
@@ -171,9 +196,16 @@ export function ProjectCard({
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-[var(--text-mute)]">
-                {pickLocalized(project.tagline, lang)}
-              </p>
+              {/* Analyst Business Insight Callout */}
+              <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3">
+                <Lightbulb
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]"
+                  aria-hidden="true"
+                />
+                <p className="text-sm leading-relaxed text-[var(--text)]">
+                  {pickLocalized(project.tagline, lang)}
+                </p>
+              </div>
 
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {project.metricsHighlight.map((metric) => (
