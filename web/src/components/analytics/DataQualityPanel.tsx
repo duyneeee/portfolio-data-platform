@@ -116,7 +116,7 @@ export function DataQualityPanel({ lang, data }: DataQualityPanelProps) {
             />
             <h2
               id="data-quality-heading"
-              className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+              className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
             >
               {copy.sectionTitle}
             </h2>

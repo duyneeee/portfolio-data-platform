@@ -4,8 +4,10 @@ export interface CommonDictionary {
   nav: {
     brand: string;
     home: string;
+    about: string;
     projects: string;
     analytics: string;
+    dbtDocs: string;
     downloadCv: string;
     openCommand: string;
     openMenu: string;
@@ -15,6 +17,11 @@ export interface CommonDictionary {
     switchLanguage: string;
     skipToContent: string;
     navAriaLabel: string;
+    drawerTitle: string;
+    appearanceLabel: string;
+    lightLabel: string;
+    darkLabel: string;
+    pipelineLabel: string;
   };
   statusChip: {
     healthy: string;
@@ -71,10 +78,12 @@ export interface CommonDictionary {
 export const commonCopy: Record<Language, CommonDictionary> = {
   en: {
     nav: {
-      brand: "TDD // DA→AE",
+      brand: "TRAN DUC DUY",
       home: "Home",
+      about: "About",
       projects: "Projects",
       analytics: "Live Analytics",
+      dbtDocs: "dbt Docs & Lineage",
       downloadCv: "CV",
       openCommand: "Open Command Palette (⌘K)",
       openMenu: "Open navigation menu",
@@ -84,6 +93,11 @@ export const commonCopy: Record<Language, CommonDictionary> = {
       switchLanguage: "Switch language to Vietnamese",
       skipToContent: "Skip to main content",
       navAriaLabel: "Primary navigation",
+      drawerTitle: "Navigation & Workspace",
+      appearanceLabel: "Appearance",
+      lightLabel: "Light Poster",
+      darkLabel: "Dark Studio",
+      pipelineLabel: "Live Telemetry",
     },
     statusChip: {
       healthy: "pipeline healthy",
@@ -109,7 +123,7 @@ export const commonCopy: Record<Language, CommonDictionary> = {
         preferences: "Preferences",
       },
       items: {
-        goHome: "Home — Overview & Stack Map",
+        goHome: "Home — Editorial Overview",
         goProjects: "Projects — 7-Part Case Studies",
         goAnalytics: "Live Analytics — Medallion Telemetry",
         goDbtDocs: "dbt Docs & Lineage Graph (New Tab)",
@@ -139,10 +153,12 @@ export const commonCopy: Record<Language, CommonDictionary> = {
   },
   vi: {
     nav: {
-      brand: "TDD // DA→AE",
+      brand: "TRAN DUC DUY",
       home: "Trang chủ",
+      about: "Giới thiệu",
       projects: "Dự án",
       analytics: "Live Analytics",
+      dbtDocs: "Tài liệu dbt & Lineage",
       downloadCv: "CV",
       openCommand: "Mở bảng lệnh nhanh (⌘K)",
       openMenu: "Mở menu điều hướng",
@@ -152,6 +168,11 @@ export const commonCopy: Record<Language, CommonDictionary> = {
       switchLanguage: "Chuyển ngôn ngữ sang Tiếng Anh",
       skipToContent: "Bỏ qua đến nội dung chính",
       navAriaLabel: "Điều hướng chính",
+      drawerTitle: "Điều hướng & Tùy chọn",
+      appearanceLabel: "Giao diện",
+      lightLabel: "Sáng (Poster)",
+      darkLabel: "Tối (Studio)",
+      pipelineLabel: "Pipeline Trực tiếp",
     },
     statusChip: {
       healthy: "pipeline ổn định",
@@ -177,7 +198,7 @@ export const commonCopy: Record<Language, CommonDictionary> = {
         preferences: "Tùy chỉnh",
       },
       items: {
-        goHome: "Trang chủ — Tổng quan & Stack Map",
+        goHome: "Trang chủ — Tổng quan & Portfolio",
         goProjects: "Dự án — Case Study 7 phần",
         goAnalytics: "Live Analytics — Medallion Telemetry",
         goDbtDocs: "dbt Docs & Sơ đồ Lineage (Tab mới)",

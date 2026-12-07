@@ -97,10 +97,10 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
   const projectsData = data.top_projects;
 
   const deviceColors = [
-    "var(--primary-fill)",
-    "var(--chart-4)",
+    "var(--chart-1)",
+    "var(--chart-2)",
     "var(--chart-3)",
-    "var(--accent)",
+    "var(--chart-4)",
   ];
 
   return (
@@ -108,7 +108,7 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
       <div className="space-y-1">
         <h2
           id="charts-section-heading"
-          className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+          className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
         >
           {copy.sectionTitle}
         </h2>
@@ -334,9 +334,7 @@ export default function AnalyticsCharts({ lang, data }: AnalyticsChartsProps) {
                     <Bar
                       dataKey="sessions"
                       name={copy.trafficSources.seriesSessions}
-                      fill="var(--accent)"
-                      stroke="var(--on-accent)"
-                      strokeWidth={1}
+                      fill="var(--chart-2)"
                       radius={[6, 6, 0, 0]}
                       isAnimationActive={!prefersReducedMotion}
                     />

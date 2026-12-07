@@ -27,7 +27,7 @@ export function SemanticDefinitions({ lang }: SemanticDefinitionsProps) {
             />
             <h2
               id="semantic-layer-heading"
-              className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+              className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
             >
               {semantic.sectionTitle}
             </h2>
@@ -83,7 +83,7 @@ export function SemanticDefinitions({ lang }: SemanticDefinitionsProps) {
             />
             <h2
               id="privacy-footer-heading"
-              className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl"
+              className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
             >
               {privacy.title}
             </h2>
