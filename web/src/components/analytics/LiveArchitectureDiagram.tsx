@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   Activity,
   BarChart3,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Database,
   Globe,
   Layers,
+  Pause,
+  Play,
   Send,
   Server,
   Sparkles,
@@ -28,6 +33,7 @@ interface LiveArchitectureDiagramProps {
   data: AnalyticsResponse;
   sessionEventCount: number;
   onRefreshAnalytics: () => Promise<void>;
+  onTestEventSent?: () => void;
 }
 
 const NODE_ORDER: ArchitectureNodeId[] = [
@@ -53,12 +59,15 @@ export function LiveArchitectureDiagram({
   data,
   sessionEventCount,
   onRefreshAnalytics,
+  onTestEventSent,
 }: LiveArchitectureDiagramProps) {
   const copy = analyticsCopy[lang].architecture;
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
-  const [selectedNode, setSelectedNode] =
-    useState<ArchitectureNodeId | null>("stg");
+  const [selectedNode, setSelectedNode] = useState<ArchitectureNodeId | null>(
+    null,
+  );
+  const [flowPlaying, setFlowPlaying] = useState(true);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<{
     status: SessionReceiptStatus;
@@ -69,6 +78,8 @@ export function LiveArchitectureDiagram({
   const [copiedSql, setCopiedSql] = useState(false);
 
   const timersRef = useRef<number[]>([]);
+  const modalRef = useRef<HTMLDialogElement>(null);
+  const pointerOutsideRef = useRef(false);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -85,6 +96,27 @@ export function LiveArchitectureDiagram({
       window.clearTimeout(timer);
     }
     timersRef.current = [];
+  };
+
+  const openNodeModal = (nodeId: ArchitectureNodeId) => {
+    setSelectedNode(nodeId);
+    setCopiedSql(false);
+    const dialog = modalRef.current;
+    if (dialog && !dialog.open) {
+      try {
+        dialog.showModal();
+      } catch {
+        // Ignore if top layer unavailable
+      }
+    }
+  };
+
+  const closeNodeModal = () => {
+    const dialog = modalRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    setSelectedNode(null);
   };
 
   const triggerPipelinePulse = () => {
@@ -134,6 +166,7 @@ export function LiveArchitectureDiagram({
       }
 
       await onRefreshAnalytics();
+      onTestEventSent?.();
     } catch {
       setFeedback({ status: "failed", text: copy.testEventFailed });
     } finally {
@@ -167,17 +200,33 @@ export function LiveArchitectureDiagram({
           : copy.nodeMetrics.degraded;
       }
       case "raw":
-        return `${data.summary.total_raw_events.toLocaleString()} ${copy.nodeMetrics.rawRows} · ${data.summary.duplicate_retries_absorbed.toLocaleString()} ${copy.nodeMetrics.retriesAbsorbed}`;
+        return `${data.summary.total_raw_events.toLocaleString()} ${copy.nodeMetrics.rawRows}`;
       case "stg":
-        return `${data.summary.total_clean_events.toLocaleString()} ${copy.nodeMetrics.cleanRows} · ${data.summary.bots_filtered.toLocaleString()} ${copy.nodeMetrics.botsFiltered}`;
+        return `${data.summary.total_clean_events.toLocaleString()} ${copy.nodeMetrics.cleanRows}`;
       case "mart":
-        return `${data.summary.total_sessions.toLocaleString()} ${copy.nodeMetrics.sessions} · ${data.data_quality.agg_daily_kpi_rows.toLocaleString()} ${copy.nodeMetrics.aggRows}`;
+        return `${data.summary.total_sessions.toLocaleString()} ${copy.nodeMetrics.sessions}`;
       case "charts":
         return copy.nodeMetrics.realtime;
     }
   };
 
+  const selectedIndex = selectedNode ? NODE_ORDER.indexOf(selectedNode) : -1;
   const selectedNodeCopy = selectedNode ? copy.nodes[selectedNode] : null;
+  const isAmbientFlowActive = flowPlaying && !prefersReducedMotion;
+
+  const isOutsideDialog = (
+    clientX: number,
+    clientY: number,
+    dialog: HTMLDialogElement,
+  ) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    );
+  };
 
   return (
     <section
@@ -204,15 +253,32 @@ export function LiveArchitectureDiagram({
         </div>
 
         <div className="flex flex-col items-start gap-2 md:items-end">
-          <button
-            type="button"
-            onClick={handleSendTestEvent}
-            disabled={sending}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--on-accent)] shadow-sm transition-transform hover:brightness-95 active:scale-[0.99] disabled:cursor-wait disabled:opacity-75"
-          >
-            <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{sending ? copy.sendingTestEvent : copy.sendTestEvent}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!prefersReducedMotion && (
+              <button
+                type="button"
+                onClick={() => setFlowPlaying((prev) => !prev)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2 font-mono text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
+              >
+                {flowPlaying ? (
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{flowPlaying ? copy.pauseFlow : copy.playFlow}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSendTestEvent}
+              disabled={sending}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-[#061642] bg-[var(--accent)] px-5 py-2 text-sm font-bold text-[var(--on-accent)] shadow-[3px_3px_0_#061642] transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-wait disabled:opacity-75"
+            >
+              <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{sending ? copy.sendingTestEvent : copy.sendTestEvent}</span>
+            </button>
+          </div>
 
           {feedback && (
             <p
@@ -230,7 +296,7 @@ export function LiveArchitectureDiagram({
         </div>
       </div>
 
-      {/* Interactive 6-node Architecture Flow */}
+      {/* Interactive 6-node Flowing Pipeline */}
       <div className="mt-6 flex flex-col items-stretch gap-2 lg:flex-row lg:items-center lg:gap-0">
         {NODE_ORDER.map((nodeId, idx) => {
           const Icon = NODE_ICONS[nodeId];
@@ -245,23 +311,21 @@ export function LiveArchitectureDiagram({
             >
               <button
                 type="button"
-                onClick={() =>
-                  setSelectedNode((prev) => (prev === nodeId ? null : nodeId))
-                }
-                aria-pressed={isSelected}
-                className={`group relative flex min-h-[112px] w-full flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-300 lg:min-w-0 lg:flex-1 ${
+                onClick={() => openNodeModal(nodeId)}
+                aria-haspopup="dialog"
+                className={`group relative flex min-h-[116px] w-full flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-300 lg:min-w-0 lg:flex-1 ${
                   isGlowing
-                    ? "border-[var(--primary)] bg-[var(--surface-2)] shadow-[0_0_0_3px_rgba(98,167,234,0.35)]"
+                    ? "border-[var(--primary)] bg-[var(--surface-2)] shadow-[0_0_0_3px_rgba(40,157,248,0.35)]"
                     : isSelected
-                      ? "border-[var(--primary)] bg-[var(--surface-2)]"
-                      : "border-[var(--border)] bg-[var(--bg)]/70 hover:border-[var(--primary)]/60 hover:bg-[var(--surface-2)]/50"
+                      ? "border-[var(--ink)] bg-[var(--surface-2)] shadow-[4px_4px_0_var(--ink)]"
+                      : "border-[var(--border)] bg-[var(--bg)]/70 hover:-translate-y-0.5 hover:border-[var(--primary)] hover:bg-[var(--surface-2)]/60"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--primary)]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-mute)]">
+                  <span className="whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-mute)]">
                     {nodeCopy.badge}
                   </span>
                 </div>
@@ -276,18 +340,13 @@ export function LiveArchitectureDiagram({
                 </div>
 
                 <div className="mt-2 border-t border-[var(--border)] pt-2">
-                  <p className="truncate font-mono text-[11px] text-[var(--primary)]">
+                  <p className="truncate font-mono text-[11px] font-semibold text-[var(--primary)]">
                     {getNodeMetricLine(nodeId)}
                   </p>
-                  {nodeId === "mart" && (
-                    <p className="mt-0.5 truncate font-mono text-[10px] text-[var(--text-mute)]">
-                      {copy.nodeMetrics.realtime} · {copy.nodeMetrics.dailyBatch}
-                    </p>
-                  )}
                 </div>
               </button>
 
-              {/* Dashed SVG Connector with yellow particle */}
+              {/* Flowing Data Connector */}
               {idx < NODE_ORDER.length - 1 && (
                 <>
                   {/* Desktop Horizontal Connector */}
@@ -305,18 +364,36 @@ export function LiveArchitectureDiagram({
                         x2="28"
                         y2="10"
                         stroke="var(--primary)"
-                        strokeOpacity="0.45"
-                        strokeWidth="1.75"
+                        strokeOpacity="0.48"
+                        strokeWidth="2"
                         strokeDasharray="4 3"
+                        className={isAmbientFlowActive ? "animate-pipeline-dash" : ""}
                       />
+                      {isAmbientFlowActive && (
+                        <motion.circle
+                          r="3.5"
+                          cy="10"
+                          fill="#289DF8"
+                          stroke="#061642"
+                          strokeWidth="1"
+                          initial={{ cx: 0, opacity: 0.25 }}
+                          animate={{ cx: 28, opacity: [0.3, 1, 0.3] }}
+                          transition={{
+                            duration: 1.5,
+                            delay: idx * 0.24,
+                            repeat: Infinity,
+                            ease: "linear",
+                          }}
+                        />
+                      )}
                       {pulseId > 0 && !prefersReducedMotion && (
                         <motion.circle
                           key={`h-${pulseId}-${idx}`}
-                          r="4.5"
+                          r="5"
                           cy="10"
-                          fill="#F2EA1E"
-                          stroke="#0C1B48"
-                          strokeWidth="1.25"
+                          fill="#FFE800"
+                          stroke="#061642"
+                          strokeWidth="1.5"
                           initial={{ cx: 0, opacity: 0 }}
                           animate={{ cx: 28, opacity: [0, 1, 1, 0] }}
                           transition={{
@@ -344,17 +421,18 @@ export function LiveArchitectureDiagram({
                         x2="10"
                         y2="24"
                         stroke="var(--primary)"
-                        strokeOpacity="0.45"
-                        strokeWidth="1.75"
+                        strokeOpacity="0.48"
+                        strokeWidth="2"
                         strokeDasharray="4 3"
+                        className={isAmbientFlowActive ? "animate-pipeline-dash" : ""}
                       />
                       {pulseId > 0 && !prefersReducedMotion && (
                         <motion.circle
                           key={`v-${pulseId}-${idx}`}
                           r="4.5"
                           cx="10"
-                          fill="#F2EA1E"
-                          stroke="#0C1B48"
+                          fill="#FFE800"
+                          stroke="#061642"
                           strokeWidth="1.25"
                           initial={{ cy: 0, opacity: 0 }}
                           animate={{ cy: 24, opacity: [0, 1, 1, 0] }}
@@ -374,78 +452,139 @@ export function LiveArchitectureDiagram({
         })}
       </div>
 
-      {/* Inline Node Inspector */}
-      {selectedNode && selectedNodeCopy ? (
-        <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)]/55 p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mono-label text-[var(--primary)]">
-                  {copy.inspectorTitle}
-                </span>
-                <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--text)]">
+      <p className="mt-4 font-mono text-xs text-[var(--text-mute)]">
+        {copy.hintClickNode}
+      </p>
+
+      {/* Native <dialog> Modal for On-Demand Stage SQL + Live Rows */}
+      <dialog
+        ref={modalRef}
+        aria-labelledby="pipeline-modal-title"
+        {...({ closedby: "any" } as Record<string, string>)}
+        onClose={() => setSelectedNode(null)}
+        onPointerDown={(event) => {
+          const dialog = modalRef.current;
+          if (!dialog) return;
+          pointerOutsideRef.current = isOutsideDialog(
+            event.clientX,
+            event.clientY,
+            dialog,
+          );
+        }}
+        onPointerUp={(event) => {
+          const dialog = modalRef.current;
+          if (!dialog) return;
+          if (
+            pointerOutsideRef.current &&
+            isOutsideDialog(event.clientX, event.clientY, dialog)
+          ) {
+            closeNodeModal();
+          }
+          pointerOutsideRef.current = false;
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-4xl rounded-3xl border-2 border-[var(--ink)] bg-[var(--surface)] p-0 text-[var(--text)] shadow-[8px_8px_0_var(--ink)] backdrop:bg-[#061642]/70 backdrop:backdrop-blur-sm open:flex open:flex-col dark:border-[#38A7FF] dark:shadow-[8px_8px_0_#289DF8]"
+      >
+        {selectedNode && selectedNodeCopy && (
+          <div className="max-h-[85svh] overflow-y-auto p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mono-label text-[var(--primary)]">
+                    {copy.inspectorTitle} · 0{selectedIndex + 1}/06
+                  </span>
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--text)]">
+                    {selectedNodeCopy.badge}
+                  </span>
+                </div>
+                <h3
+                  id="pipeline-modal-title"
+                  className="font-display text-2xl font-black uppercase tracking-tight text-[var(--text)] sm:text-3xl"
+                >
                   {selectedNodeCopy.title}
-                </span>
+                </h3>
+                <p className="max-w-2xl text-sm text-[var(--text-mute)]">
+                  {selectedNodeCopy.description}
+                </p>
               </div>
-              <p className="text-sm text-[var(--text-mute)]">
-                {selectedNodeCopy.description}
-              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prevIdx =
+                      (selectedIndex - 1 + NODE_ORDER.length) %
+                      NODE_ORDER.length;
+                    setSelectedNode(NODE_ORDER[prevIdx]);
+                  }}
+                  aria-label={copy.prevStage}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] transition-colors hover:border-[var(--primary)]"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextIdx = (selectedIndex + 1) % NODE_ORDER.length;
+                    setSelectedNode(NODE_ORDER[nextIdx]);
+                  }}
+                  aria-label={copy.nextStage}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] transition-colors hover:border-[var(--primary)]"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={closeNodeModal}
+                  aria-label={copy.closeInspector}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] transition-colors hover:border-[var(--primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleCopySql(selectedNodeCopy.sql)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 font-mono text-xs text-[var(--text)] transition-colors hover:border-[var(--primary)] hover:text-[var(--primary)]"
-              >
-                {copiedSql ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{copiedSql ? copy.copiedSql : copy.copySql}</span>
-              </button>
+            <div className="mt-5 grid gap-5 lg:grid-cols-2">
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate font-mono text-xs font-semibold text-[var(--text)]">
+                    {selectedNodeCopy.sqlTitle}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopySql(selectedNodeCopy.sql)}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 font-mono text-xs text-[var(--text)] transition-colors hover:border-[var(--primary)]"
+                  >
+                    {copiedSql ? (
+                      <Check
+                        className="h-3.5 w-3.5 text-[var(--ok)]"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{copiedSql ? copy.copiedSql : copy.copySql}</span>
+                  </button>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedNode(null)}
-                aria-label={copy.closeInspector}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-mute)] transition-colors hover:border-[var(--primary)] hover:text-[var(--text)]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+                <pre className="max-h-64 overflow-x-auto overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--code-bg)] p-4 font-mono text-xs leading-relaxed text-[var(--code-text)]">
+                  <code>{selectedNodeCopy.sql}</code>
+                </pre>
+              </div>
+
+              <div className="min-w-0 space-y-2">
+                <p className="font-mono text-xs font-semibold text-[var(--text)]">
+                  {copy.sampleHeading}
+                </p>
+                <NodeSamplePreview
+                  nodeId={selectedNode}
+                  data={data}
+                  emptyText={copy.noSamples}
+                />
+              </div>
             </div>
           </div>
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            {/* SQL / Contract */}
-            <div className="min-w-0 space-y-2">
-              <p className="font-mono text-xs font-semibold text-[var(--text)]">
-                {selectedNodeCopy.sqlTitle}
-              </p>
-              <pre className="max-h-56 overflow-x-auto overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--code-bg)] p-3.5 font-mono text-xs leading-relaxed text-[var(--code-text)]">
-                <code>{selectedNodeCopy.sql}</code>
-              </pre>
-            </div>
-
-            {/* Relevant Anonymized Sample Preview */}
-            <div className="min-w-0 space-y-2">
-              <p className="font-mono text-xs font-semibold text-[var(--text)]">
-                {copy.sampleHeading}
-              </p>
-              <NodeSamplePreview
-                nodeId={selectedNode}
-                data={data}
-                emptyText={copy.noSamples}
-              />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <p className="mt-4 font-mono text-xs text-[var(--text-mute)]">
-          {copy.hintClickNode}
-        </p>
-      )}
+        )}
+      </dialog>
     </section>
   );
 }

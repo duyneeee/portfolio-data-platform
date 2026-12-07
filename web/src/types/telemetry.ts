@@ -55,6 +55,12 @@ export interface DailyTrendPoint {
   outbound_clicks: number;
 }
 
+export interface HourlyActivityPoint {
+  hour: string;
+  events: number;
+  sessions: number;
+}
+
 export interface MartSessionSampleRow {
   session_tag: string;
   session_start_vn: string;
@@ -110,6 +116,7 @@ export interface AnalyticsResponse {
     all_checks_passing: boolean;
   };
   daily_trend: DailyTrendPoint[];
+  hourly_activity?: HourlyActivityPoint[];
   traffic_sources: Array<{ source: string; events: number; sessions: number }>;
   device_breakdown: Array<{ device_type: string; events: number }>;
   top_projects: Array<{ target_id: string; clicks: number }>;

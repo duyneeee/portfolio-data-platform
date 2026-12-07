@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 interface KpiCountUpProps {
   value: number;
@@ -14,7 +14,7 @@ export function KpiCountUp({
   prefix = "",
   suffix = "",
 }: KpiCountUpProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [displayValue, setDisplayValue] = useState<number>(value);
   const previousValueRef = useRef<number>(0);
 

@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useReducedMotion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Activity, ArrowRight, FileDown } from "lucide-react";
 import { useI18n, pickLocalized } from "@/i18n/I18nProvider";
 import { homeCopy } from "@/i18n/home";
@@ -14,7 +14,7 @@ export function AboutSpreadSection() {
   const { lang } = useI18n();
   const copy = homeCopy[lang].aboutSpread;
   const heroCopy = homeCopy[lang].hero;
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const [spotlight, setSpotlight] = useState<{
     active: boolean;
